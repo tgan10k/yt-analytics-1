@@ -1,0 +1,39 @@
+# Logs
+logs/*
+*.log
+
+# Temporary
+temp/*
+
+__MACOSX
+
+# Docker
+.dockerignore
+
+# Vs code
+.vscode*
+
+# Test
+test.py
+test.json
+
+## Python
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[codz]
+*$py.class
+
+# Environments
+.env
+.envrc
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
