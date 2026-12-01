@@ -1,3 +1,4 @@
+"""First-time setup for the YouTube Analytics pipeline."""
 import json
 import logging
 
@@ -11,12 +12,28 @@ logger = logging.getLogger(__name__)
 
 
 class Initialization:
+    """Prepare BigQuery before running the regular pipeline workflows.
+
+    Run this workflow during the initial setup of each environment. It creates
+    the required BigQuery tables and then loads the seed data.
+    """
+
     def __init__(self, run_id):
+        """Initialize the workflow for a specific setup run.
+
+        Args:
+            run_id: Identifier for this initialization run.
+        """
         self.run_id = run_id
         self.init_path = Path(__file__).resolve().parent
 
     
     def create_tables(self, bigquery: BigqueryClient) -> None:
+        """Create the BigQuery tables required by the pipeline.
+
+        Args:
+            bigquery: Client used to execute the table creation statements.
+        """
         sql_path = self.init_path/"sql"
         sql_files = list(sql_path.glob("*.sql"))
 
@@ -28,6 +45,11 @@ class Initialization:
             
 
     def ingest_seed_data(self, bigquery: BigqueryClient) -> None:
+        """Load the initial seed data into the destination BigQuery tables.
+
+        Args:
+            bigquery: Client used to load the seed data.
+        """
         with open(self.init_path/"metadata.json", "r") as file:
             csv_meta = json.load(file)
 
@@ -42,6 +64,11 @@ class Initialization:
 
 
     def run(self, bigquery_cfg: BigqueryConfig | None) -> None:
+        """Run the initial setup by creating tables and then loading seed data.
+
+        Args:
+            bigquery_cfg: BigQuery configuration for this initialization run.
+        """
         if not bigquery_cfg:
             bigquery_cfg = BigqueryConfig(run_id = self.run_id)
         bigquery = BigqueryClient(bigquery_cfg)
