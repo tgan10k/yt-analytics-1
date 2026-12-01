@@ -1,0 +1,63 @@
+topic_id,topic_name,topic_group,is_parent
+/m/04rlf,Music,Music,true
+/m/02mscn,Christian music,Music,false
+/m/0ggq0m,Classical music,Music,false
+/m/01lyv,Country,Music,false
+/m/02lkt,Electronic music,Music,false
+/m/0glt670,Hip hop music,Music,false
+/m/05rwpb,Independent music,Music,false
+/m/03_d0,Jazz,Music,false
+/m/028sqc,Music of Asia,Music,false
+/m/0g293,Music of Latin America,Music,false
+/m/064t9,Pop music,Music,false
+/m/06cqb,Reggae,Music,false
+/m/06j6l,Rhythm and blues,Music,false
+/m/06by7,Rock music,Music,false
+/m/0gywn,Soul music,Music,false
+/m/0bzvm2,Gaming,Gaming,true
+/m/025zzc,Action game,Gaming,false
+/m/02ntfj,Action-adventure game,Gaming,false
+/m/0b1vjn,Casual game,Gaming,false
+/m/02hygl,Music video game,Gaming,false
+/m/04q1x3q,Puzzle video game,Gaming,false
+/m/01sjng,Racing video game,Gaming,false
+/m/0403l3g,Role-playing video game,Gaming,false
+/m/021bp2,Simulation video game,Gaming,false
+/m/022dc6,Sports game,Gaming,false
+/m/03hf_rm,Strategy video game,Gaming,false
+/m/06ntj,Sports,Sports,true
+/m/0jm_,American football,Sports,false
+/m/018jz,Baseball,Sports,false
+/m/018w8,Basketball,Sports,false
+/m/01cgz,Boxing,Sports,false
+/m/09xp_,Cricket,Sports,false
+/m/02vx4,Football,Sports,false
+/m/037hz,Golf,Sports,false
+/m/03tmr,Ice hockey,Sports,false
+/m/01h7lh,Mixed martial arts,Sports,false
+/m/0410tth,Motorsport,Sports,false
+/m/07bs0,Tennis,Sports,false
+/m/07_53,Volleyball,Sports,false
+/m/02jjt,Entertainment,Entertainment,true
+/m/09kqc,Humor,Entertainment,false
+/m/02vxn,Movies,Entertainment,false
+/m/05qjc,Performing arts,Entertainment,false
+/m/066wd,Professional wrestling,Entertainment,false
+/m/0f2f9,TV shows,Entertainment,false
+/m/019_rr,Lifestyle,Lifestyle,true
+/m/032tl,Fashion,Lifestyle,false
+/m/027x7n,Fitness,Lifestyle,false
+/m/02wbm,Food,Lifestyle,false
+/m/03glg,Hobby,Lifestyle,false
+/m/068hy,Pets,Lifestyle,false
+/m/041xxh,Physical attractiveness [Beauty],Lifestyle,false
+/m/07c1v,Technology,Lifestyle,false
+/m/07bxq,Tourism,Lifestyle,false
+/m/07yv9,Vehicles,Lifestyle,false
+/m/098wr,Society,Society,true
+/m/09s1f,Business,Society,false
+/m/0kt51,Health,Society,false
+/m/01h6rj,Military,Society,false
+/m/05qt0,Politics,Society,false
+/m/06bvp,Religion,Society,false
+/m/01k8wb,Knowledge,Other,false
