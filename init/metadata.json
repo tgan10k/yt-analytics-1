@@ -1,0 +1,29 @@
+[
+    [
+        "clean.dim_category",
+        "youtube_category.csv",
+        {
+            "category_id": "INTEGER",
+            "category_name": "STRING",
+            "assignable": "BOOLEAN"
+        }
+    ],
+    [
+        "clean.dim_topic",
+        "youtube_topic.csv",
+        {
+            "topic_id": "STRING",
+            "topic_name": "STRING",
+            "topic_group": "STRING",
+            "is_parent": "BOOLEAN"
+        }
+    ],
+    [
+        "ops.core_channel",
+        "core_channel.csv",
+        {
+            "channel_id": "STRING",
+            "name": "STRING"
+        }
+    ]
+]

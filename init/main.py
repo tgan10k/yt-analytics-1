@@ -1,3 +1,4 @@
+import json
 import logging
 
 from pathlib import Path
@@ -26,11 +27,26 @@ class Initialization:
         logger.info("Success: Create tables !!!")        
             
 
+    def ingest_seed_data(self, bigquery: BigqueryClient) -> None:
+        with open(self.init_path/"metadata.json", "r") as file:
+            csv_meta = json.load(file)
+
+        for table_id, file_name, schema in csv_meta:
+            logger.info(f"Loading tables in dataset {Path(file_name).stem} ...")
+            bigquery.ingest_from_csv(
+                table_id = table_id,
+                file_path = self.init_path / "csv" / file_name,
+                schema = schema,
+            )
+        logger.info("Success: Ingest seed data !!!")
+
+
     def run(self, bigquery_cfg: BigqueryConfig | None) -> None:
         if not bigquery_cfg:
             bigquery_cfg = BigqueryConfig(run_id = self.run_id)
         bigquery = BigqueryClient(bigquery_cfg)
 
         self.create_tables(bigquery)
-        
+        self.ingest_seed_data(bigquery)
+
         logger.info("Successful Initialization Data PipeLine !!!")
