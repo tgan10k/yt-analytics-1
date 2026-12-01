@@ -1,0 +1,91 @@
+CREATE SCHEMA IF NOT EXISTS `clean`
+OPTIONS (description = 'Clean dataset');
+
+CREATE TABLE IF NOT EXISTS `clean.music_chart` (
+    run_id STRING NOT NULL,
+    source STRING,
+    chart_published_at TIMESTAMP,
+    extracted_at TIMESTAMP,
+    created_at TIMESTAMP,
+
+    rank INTEGER, 
+    video_id STRING,
+    video_title STRING,
+    channel_id STRING,
+    published_at TIMESTAMP,
+)
+PARTITION BY DATE(chart_published_at);
+
+CREATE TABLE IF NOT EXISTS `clean.fact_channel_stats` (
+    channel_sk INT64 GENERATED ALWAYS AS IDENTITY(START WITH 1 INCREMENT BY 1) PRIMARY KEY NOT ENFORCED,
+    channel_id STRING,
+    view_count INTEGER,
+    subcriber_count INTEGER,
+    video_count INTEGER,
+
+    run_id STRING NOT NULL,
+    created_at TIMESTAMP
+)
+PARTITION BY DATE(created_at)
+CLUSTER BY channel_id;
+
+CREATE TABLE IF NOT EXISTS `clean.dim_channel` (
+    channel_id STRING PRIMARY KEY NOT ENFORCED,
+    channel_title STRING,
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    channel_description STRING,
+    published_at TIMESTAMP,
+    custom_url STRING,
+    country STRING,
+    uploads_id STRING,
+    topic_categories ARRAY<STRING>
+);
+
+CREATE TABLE IF NOT EXISTS `clean.dim_video` (
+    video_id STRING PRIMARY KEY NOT ENFORCED,
+    video_title STRING,
+    video_description STRING,
+    channel_id STRING,
+    published_at TIMESTAMP,
+
+    category_id INTEGER,
+    duration INTERVAL,
+    has_caption BOOLEAN,
+    tags ARRAY<STRING>,
+
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP
+)
+CLUSTER BY channel_id;
+
+CREATE TABLE IF NOT EXISTS `clean.fact_video_stats` (
+    video_sk INT64 GENERATED ALWAYS AS IDENTITY(START WITH 1 INCREMENT BY 1) PRIMARY KEY NOT ENFORCED,
+    video_id STRING,
+    view_count INTEGER,
+    like_count INTEGER,
+    comment_count INTEGER,
+
+    run_id STRING NOT NULL,
+    created_at TIMESTAMP
+)
+PARTITION BY DATE(created_at);
+
+
+CREATE TABLE IF NOT EXISTS `clean.comment` (
+    comment_id STRING PRIMARY KEY NOT ENFORCED,
+    parent_id STRING,
+    video_id STRING,
+    channel_id STRING,
+    author_name STRING,
+    comment_text STRING,
+    published_at TIMESTAMP,
+    like_count INTEGER, 
+    reply_count INTEGER,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP,
+    extracted_at TIMESTAMP, 
+    ingestion_date DATE
+)
+PARTITION BY DATE(created_at);
+
