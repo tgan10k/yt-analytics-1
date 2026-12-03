@@ -4,7 +4,7 @@ import logging
 
 from pathlib import Path
 
-from etl.bigquery import BigqueryClient
+from etl.bigquery_client import BigqueryClient
 from etl.config import BigqueryConfig
 
 

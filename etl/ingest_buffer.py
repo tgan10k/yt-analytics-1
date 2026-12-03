@@ -9,7 +9,7 @@ from collections.abc import Sequence, Mapping
 
 from google.api_core.exceptions import BadRequest, Forbidden, NotFound
 
-from etl.bigquery import BigqueryClient
+from etl.bigquery_client import BigqueryClient
 
 
 _RETRYABLE_REASONS = {

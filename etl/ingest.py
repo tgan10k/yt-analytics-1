@@ -11,8 +11,8 @@ from datetime import datetime
 
 from etl.utils import get_raw_table_name
 from etl.ingest_buffer import IngestionBuffer, BigQueryLoader
-from etl.youtube import YoutubeClient
-from etl.bigquery import BigqueryClient
+from etl.youtube_client import YoutubeClient
+from etl.bigquery_client import BigqueryClient
 
 
 logger = logging.getLogger(__name__)
