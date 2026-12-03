@@ -2,6 +2,8 @@ import logging
 import pandas as pd
 from hashlib import sha256
 from pathlib import PosixPath
+from typing import Any
+from collections.abc import Sequence
 
 from google.cloud import bigquery
 from google.api_core.exceptions import Conflict
@@ -21,11 +23,11 @@ class BigqueryClient:
         Args:
             cfg: Configuration used to initialize the client.
         """
-        self.run_id = cfg.run_id
-        self.creds= cfg.creds
-        self.client = bigquery.Client(
-            credentials = self.creds, 
-            project = self.creds.project_id,
+        self._run_id = cfg.run_id
+        self._creds= cfg.creds
+        self._client = bigquery.Client(
+            credentials = self._creds, 
+            project = self._creds.project_id,
             location = cfg.location
         )
 
@@ -50,42 +52,42 @@ class BigqueryClient:
 
         query = sql_path.read_text(encoding="utf-8")
 
-        query_parameters = [bigquery.ScalarQueryParameter("run_id", "STRING", self.run_id)]
+        query_parameters = [bigquery.ScalarQueryParameter("run_id", "STRING", self._run_id)]
         while parameters:
             column, (data_type, val) = parameters.popitem()
             query_parameters.append(bigquery.ScalarQueryParameter(column, data_type, val))
 
         job_config = bigquery.QueryJobConfig(query_parameters=query_parameters)
 
-        batch_key = sha256(f"{sql_path.stem}\n{self.run_id}".encode("utf-8")).hexdigest()
+        batch_key = sha256(f"{sql_path.stem}\n{self._run_id}".encode("utf-8")).hexdigest()
         job_id = f"{sql_path.stem}_{batch_key}"
 
         try:
-            job = self.client.query(
+            job = self._client.query(
                 query,
                 job_id=job_id,
                 job_config=job_config,
             )
         except Conflict:
-            job = self.client.get_job(job_id)
+            job = self._client.get_job(job_id)
 
         result = job.result()
         
-        logger.info(f"{self.run_id} - {sql_path.stem}: {result.total_rows} rows")
+        logger.info(f"{self._run_id} - {sql_path.stem}: {result.total_rows} rows")
 
         return result
 
 
     def ingest_from_csv(
         self,
-        table_id: str,
+        table: str,
         file_path: PosixPath,
         schema: dict,
     ) -> None:
         """Load a CSV file into a BigQuery table.
 
         Args:
-            table_id: Destination table ID in `dataset.table` format.
+            table: Destination table ID in `dataset.table` format.
             file_path: Path to the CSV file.
             schema: Mapping from column names to BigQuery data types,
                 such as `{"video_id": "STRING", "rank": "INT64"}`.
@@ -104,9 +106,49 @@ class BigqueryClient:
         
         df = pd.read_csv(file_path)
         
-        job = self.client.load_table_from_dataframe(
+        job = self._client.load_table_from_dataframe(
             df,
-            table_id,
+            table,
             job_config=job_config
         )
-        logger.info(f"{self.run_id} - {file_path.name} -> {table_id}: {job.output_rows} rows")
+        logger.info(f"{self._run_id} - {file_path.name} -> {table_id}: {len(df)} rows")
+
+
+    def ingest_from_json(
+        self,
+        rows: Sequence[dict[str, Any]],
+        table: str,
+        *,
+        job_id_prefix: str,
+        num_retries: int = 6,
+    ) -> bigquery.job.load.LoadJob:
+        """Load json data into a BigQuery table.
+        
+        Args:
+            rows: Records to load. Each dictionary represents one row and
+                maps BigQuery column names to JSON-serializable values.
+            table: Destination table ID in `dataset.table` format.
+            job_id_prefix: Prefix used to generate the BigQuery load job ID
+            num_retries: Maximum number of retries for the upload request.
+            Defaults to 6.
+        
+        Returns:
+            The submitted load job
+        """
+
+        cfg = bigquery.LoadJobConfig(
+            source_format = bigquery.SourceFormat.NEWLINE_DELIMITED_JSON,
+            write_disposition = bigquery.WriteDisposition.WRITE_APPEND,
+            create_disposition = bigquery.CreateDisposition.CREATE_NEVER,
+            max_bad_records = 0
+        )
+        job = self._client.load_table_from_json(
+            rows,
+            table,
+            job_config = cfg,
+            job_id_prefix = job_id_prefix,
+            num_retries = num_retries
+        )
+        logger.info(f"{self._run_id} - {table}: {len(rows)} rows")
+
+        return job
