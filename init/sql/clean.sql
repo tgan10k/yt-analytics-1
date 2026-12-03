@@ -38,7 +38,9 @@ CREATE TABLE IF NOT EXISTS `clean.dim_channel` (
     published_at TIMESTAMP,
     custom_url STRING,
     country STRING,
-    uploads_id STRING,
+    upload_id STRING,
+    upload_long_id STRING,
+    upload_short_id STRING,
     topic_categories ARRAY<STRING>
 );
 
