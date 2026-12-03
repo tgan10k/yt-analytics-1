@@ -10,7 +10,7 @@ def setup_logging(workflow: str, run_id: str, level: int = logging.INFO,) -> Non
     formatter = logging.Formatter(
         fmt=(
             "%(asctime)s | %(levelname)-8s | "
-            "%(name)s | %(message)s"
+            "%(name)-15s | %(message)s"
         ),
         datefmt="%Y-%m-%d %H:%M:%S",
     )
@@ -30,3 +30,15 @@ def setup_logging(workflow: str, run_id: str, level: int = logging.INFO,) -> Non
         handlers = [file_handler, console_handler],
         force = True
     )
+
+
+def get_raw_table_name(name):
+    factory =  {
+        "music_chart": "raw.raw_music_chart",
+        "channel": "raw.raw_channel",
+        "init_video": "raw.raw_init_video",
+        "video": "raw.raw_video",
+        "thread": "raw.raw_thread",
+        "comment": "raw.raw_comment",
+    }
+    return factory[name]
