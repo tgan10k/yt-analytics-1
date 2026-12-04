@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS `clean.music_chart` (
     video_id STRING,
     video_title STRING,
     channel_id STRING,
-    published_at TIMESTAMP,
+    published_at TIMESTAMP
 )
 PARTITION BY DATE(chart_published_at);
 
