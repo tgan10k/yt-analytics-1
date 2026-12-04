@@ -100,7 +100,6 @@ class YoutubeClient:
             id=channel_ids
         )
         response = request.execute(num_retries = self.retries)
-        print(response)
         cnt = len(response["items"])
         logger.info(f"Fetch channels: run_id={self.run_id} - time={extracted_time} - {cnt} records")
 
