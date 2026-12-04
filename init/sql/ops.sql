@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `ops.tracking_channel` (
     channel_id STRING PRIMARY KEY NOT ENFORCED, 
     created_at TIMESTAMP,
     updated_at TIMESTAMP,
-    chart_expired_at TIMESTAMP,
+    chart_expired_at DATE,
     is_core BOOLEAN,
     is_chart BOOLEAN
 );
@@ -25,7 +25,7 @@ CREATE OR REPLACE VIEW `ops.view_active_channel` AS (
     FROM `ops.tracking_channel`
     WHERE is_core
         OR is_chart
-        OR chart_expired_at >= CURRENT_TIMESTAMP
+        OR chart_expired_at >= CURRENT_DATE()
 );
 
 CREATE OR REPLACE VIEW `ops.view_comment_video` AS (

@@ -28,23 +28,23 @@ class Initialization:
         self.init_path = Path(__file__).resolve().parent
 
     
-    def create_tables(self, bigquery: BigqueryClient) -> None:
+    def create_tables(self, bq_client: BigqueryClient) -> None:
         """Create the BigQuery tables required by the pipeline.
 
         Args:
             bigquery: Client used to execute the table creation statements.
         """
-        sql_path = self.init_path/"sql"
-        sql_files = list(sql_path.glob("*.sql"))
+        sql_dir = self.init_path/"sql"
+        sql_files = list(sql_dir.glob("*.sql"))
 
         for sql_file in sql_files:
             logger.info(f"Loading tables in dataset {sql_file.stem} ...")
-            bigquery.query_db(sql_path/sql_file)
+            bq_client.query_from_file(sql_dir/sql_file)
         
         logger.info("Success: Create tables !!!")        
             
 
-    def ingest_seed_data(self, bigquery: BigqueryClient) -> None:
+    def ingest_seed_data(self, bq_client: BigqueryClient) -> None:
         """Load the initial seed data into the destination BigQuery tables.
 
         Args:
@@ -53,10 +53,10 @@ class Initialization:
         with open(self.init_path/"metadata.json", "r") as file:
             csv_meta = json.load(file)
 
-        for table_id, file_name, schema in csv_meta:
+        for table, file_name, schema in csv_meta:
             logger.info(f"Loading tables in dataset {Path(file_name).stem} ...")
-            bigquery.ingest_from_csv(
-                table_id = table_id,
+            bq_client.ingest_from_csv(
+                table = table,
                 file_path = self.init_path / "csv" / file_name,
                 schema = schema,
             )
