@@ -1,17 +1,47 @@
+import time
 import logging
 import pandas as pd
-from hashlib import sha256
+from uuid import uuid4
 from pathlib import PosixPath
 from typing import Any
 from collections.abc import Sequence
+from requests.exceptions import RequestException
+from concurrent.futures import TimeoutError as FutureTimeoutError
 
 from google.cloud import bigquery
-from google.api_core.exceptions import Conflict
+from google.auth.exceptions import TransportError
+from google.api_core.exceptions import (
+    BadRequest, Forbidden, NotFound, GoogleAPICallError, RetryError
+)
 
 from etl.config import BigqueryConfig
 
 
 logger = logging.getLogger(__name__)
+
+_RETRYABLE_REASONS = {
+    "backendError",
+    "internalError",
+    "jobBackendError",
+    "jobInternalError",
+    "jobRateLimitExceeded",
+    "rateLimitExceeded"
+}
+
+_RPC_ERRORS = (
+    GoogleAPICallError,
+    RetryError,
+    TransportError,
+    RequestException,
+    FutureTimeoutError
+)
+
+class QueryOutcomeUnknown(RuntimeError):
+    """The query may have run. Use the job reference to check its outcome."""
+
+    def __init__(self, job_id: str) -> None:
+        self.job_id = job_id
+        super().__init__(f"Query outcome unknown for job_id={job_id}")
 
 
 class BigqueryClient:
@@ -31,14 +61,22 @@ class BigqueryClient:
             location = cfg.location
         )
 
+    def _get_query_job(self, job_id: str) -> bigquery.QueryJob:
+        try:
+            return self._client.get_job(job_id)
+        except _RPC_ERRORS as exc:
+            logger.exception(f"Could not verify query: job_id={job_id}")
+            raise QueryOutcomeUnknown(job_id) from exc
     
-    def query_db(
+    def query(
         self, 
-        sql_path: PosixPath,
+        query: str,
+        name: str,
         *,
-        parameters: dict = None
+        parameters: dict = None,
+        max_attempts: int = 3
     ) -> bigquery.table.RowIterator:
-        """Execute a SQL query from sql file.
+        """Execute a SQL query.
 
         Args:
             sql_path: Path to the file containing the SQL query.
@@ -49,8 +87,8 @@ class BigqueryClient:
         Returns:
             An iterator over the rows returned by BigQuery.
         """
-
-        query = sql_path.read_text(encoding="utf-8")
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be positive")
 
         query_parameters = [bigquery.ScalarQueryParameter("run_id", "STRING", self._run_id)]
         while parameters:
@@ -59,23 +97,67 @@ class BigqueryClient:
 
         job_config = bigquery.QueryJobConfig(query_parameters=query_parameters)
 
-        batch_key = sha256(f"{sql_path.stem}\n{self._run_id}".encode("utf-8")).hexdigest()
-        job_id = f"{sql_path.stem}_{batch_key}"
+        query_id = uuid4().hex
+        for attempt in range(1, max_attempts + 1):
+            job_id = f"{name}_{attempt}_{query_id}"
+            started_at = time.monotonic()
+            try:
+                job = self._client.query(
+                    query,
+                    job_id = job_id,
+                    job_config = job_config,
+                    job_retry = None
+                )
+            except (BadRequest, Forbidden, NotFound):
+                logger.exception(f"Query submission rejected: name={name} job_id={job_id}")
+                raise
+            except _RPC_ERRORS:
+                logger.warning(f"Checking query submission: name={name} job_id={job_id}")
+                job = self._get_query_job(job_id)
 
-        try:
-            job = self._client.query(
-                query,
-                job_id=job_id,
-                job_config=job_config,
-            )
-        except Conflict:
-            job = self._client.get_job(job_id)
+            try:
+                rows = job.result()
+            except _RPC_ERRORS as first_error:
+                error = first_error
+                if job.state != "Done" or not job.error_result:
+                    logger.warning(f"Checking query result: name-={name} job_id={job_id}")
+                    job = self._get_query_job(job_id)
+                    try:
+                        rows = job.result(job_retry=None)
+                    except _RPC_ERRORS as second_error:
+                        if job.state != "Done" or not job.error_result:
+                            logger.exception(f"Query outcome unknown: name={name} job_id={job_id}")
+                            raise QueryOutcomeUnknown(job_id) from second_error
+                        error = second_error
+            else:
+                error = None
 
-        result = job.result()
-        
-        logger.info(f"{self._run_id} - {sql_path.stem}: {result.total_rows} rows")
+            if error is not None:
+                reason = job.error_result.get("reason")
+                if reason not in _RETRYABLE_REASONS or attempt == max_attempts:
+                    logger.exception(f"Query failed: name={name} job_id={job_id} reason={reason}")
+                    raise error
+                
+                delay = 2 * min(attempt - 1, 5)
+                logger.info(f"Retrying query: name={name} job_id={job_id} reason={reason} in {delay}")
+                time.sleep(delay)
+                continue
 
-        return result
+            
+            logger.info(f"Query completed name={name} job_id={job_id} elapsed_s={(time.monotonic() - started_at):.2f}")
+            return rows
+
+        raise AssertionError("No query attempt result")
+
+    def query_from_file(
+        self, 
+        sql_path: PosixPath, 
+        *,
+        parameters: dict = None,
+        max_attempts: int = 3
+    ):
+        query = sql_path.read_text("utf-8")
+        return self.query(query, sql_path.stem, parameters = parameters, max_attempts = max_attempts)
 
 
     def ingest_from_csv(
@@ -111,7 +193,7 @@ class BigqueryClient:
             table,
             job_config=job_config
         )
-        logger.info(f"{self._run_id} - {file_path.name} -> {table_id}: {len(df)} rows")
+        logger.info(f"{self._run_id} - {file_path.name} -> {table}: {len(df)} rows")
 
 
     def ingest_from_json(
