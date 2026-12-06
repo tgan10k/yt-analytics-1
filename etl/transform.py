@@ -21,3 +21,8 @@ def mark_topic_channel(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
     bq_client.query_from_file(sql_dir/"mark_topic_channel.sql")
     logger.info("Successfully Mark Topic Channel")
 
+
+def transform_channel(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
+    bq_client.query_from_file(sql_dir/"transform_dim_channel.sql")
+    bq_client.query_from_file(sql_dir/"transform_channel_stats.sql")
+    logger.info("Successfully Transform Channel data")

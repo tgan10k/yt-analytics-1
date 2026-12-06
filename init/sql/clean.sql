@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `clean.music_chart` (
 )
 PARTITION BY DATE(chart_published_at);
 
-CREATE TABLE IF NOT EXISTS `clean.fact_channel_stats` (
+CREATE TABLE IF NOT EXISTS `clean.channel_stats` (
     channel_sk INT64 GENERATED ALWAYS AS IDENTITY(START WITH 1 INCREMENT BY 1) PRIMARY KEY NOT ENFORCED,
     channel_id STRING,
     view_count INTEGER,
@@ -24,24 +24,27 @@ CREATE TABLE IF NOT EXISTS `clean.fact_channel_stats` (
     video_count INTEGER,
 
     run_id STRING NOT NULL,
+    extracted_at TIMESTAMP,
     created_at TIMESTAMP
 )
-PARTITION BY DATE(created_at)
+PARTITION BY DATE(extracted_at)
 CLUSTER BY channel_id;
 
 CREATE TABLE IF NOT EXISTS `clean.dim_channel` (
     channel_id STRING PRIMARY KEY NOT ENFORCED,
     channel_title STRING,
-    created_at TIMESTAMP,
-    updated_at TIMESTAMP,
     channel_description STRING,
     published_at TIMESTAMP,
     custom_url STRING,
     country STRING,
+    is_topic BOOLEAN,
     upload_id STRING,
     upload_long_id STRING,
     upload_short_id STRING,
-    topic_categories ARRAY<STRING>
+    topic_categories ARRAY<STRING>,
+
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS `clean.dim_video` (
@@ -61,7 +64,7 @@ CREATE TABLE IF NOT EXISTS `clean.dim_video` (
 )
 CLUSTER BY channel_id;
 
-CREATE TABLE IF NOT EXISTS `clean.fact_video_stats` (
+CREATE TABLE IF NOT EXISTS `clean.video_stats` (
     video_sk INT64 GENERATED ALWAYS AS IDENTITY(START WITH 1 INCREMENT BY 1) PRIMARY KEY NOT ENFORCED,
     video_id STRING,
     view_count INTEGER,
