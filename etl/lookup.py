@@ -13,5 +13,5 @@ def get_active_channel_ids(
 ) -> Sequence[str]:
     return [
         row.channel_id
-        for row in bq_client.query_from_file(sql_dir/"fetch_active_channel_ids.sql")
+        for row in bq_client.query_from_file(sql_dir/"get_active_channel_ids.sql")
     ]
