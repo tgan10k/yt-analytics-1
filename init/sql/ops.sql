@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS `ops.tracking_channel` (
     updated_at TIMESTAMP,
     chart_expired_at DATE,
     is_core BOOLEAN,
-    is_chart BOOLEAN
+    is_chart BOOLEAN,
+    is_topic BOOLEAN
 );
 
 CREATE OR REPLACE VIEW `ops.view_active_channel` AS (
@@ -23,9 +24,12 @@ CREATE OR REPLACE VIEW `ops.view_active_channel` AS (
         is_chart,
         chart_expired_at
     FROM `ops.tracking_channel`
-    WHERE is_core
-        OR is_chart
-        OR chart_expired_at >= CURRENT_DATE()
+    WHERE is_topic IS NOT TRUE
+        AND (
+            is_core
+            OR is_chart
+            OR chart_expired_at >= CURRENT_DATE()
+        )
 );
 
 CREATE OR REPLACE VIEW `ops.view_comment_video` AS (

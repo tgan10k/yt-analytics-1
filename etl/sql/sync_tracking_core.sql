@@ -22,7 +22,8 @@ WHEN NOT MATCHED BY TARGET THEN
         updated_at,
         chart_expired_at,
         is_core,
-        is_chart        
+        is_chart,
+        is_topic    
     )
     VALUES (
         @run_id,
@@ -31,7 +32,8 @@ WHEN NOT MATCHED BY TARGET THEN
         CURRENT_TIMESTAMP(),
         NULL,
         TRUE,
-        FALSE
+        FALSE,
+        NULL
     )
 
 # Existing channel leaves core
