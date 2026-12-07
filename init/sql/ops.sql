@@ -8,20 +8,24 @@ CREATE TABLE IF NOT EXISTS `ops.core_channel` (
 
 CREATE TABLE IF NOT EXISTS `ops.tracking_channel` (
     run_id STRING,
-    channel_id STRING PRIMARY KEY NOT ENFORCED, 
+    channel_id STRING PRIMARY KEY NOT ENFORCED,
+    upload_long_id STRING,
     created_at TIMESTAMP,
     updated_at TIMESTAMP,
     chart_expired_at DATE,
     is_core BOOLEAN,
     is_chart BOOLEAN,
-    is_topic BOOLEAN
+    is_topic BOOLEAN,
+    needs_initial_sync BOOLEAN
 );
 
 CREATE OR REPLACE VIEW `ops.view_active_channel` AS (
     SELECT
         channel_id,
+        upload_long_id,
         is_core,
         is_chart,
+        needs_initial_sync,
         chart_expired_at
     FROM `ops.tracking_channel`
     WHERE is_topic IS NOT TRUE
