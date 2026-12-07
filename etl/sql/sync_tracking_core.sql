@@ -18,22 +18,26 @@ WHEN NOT MATCHED BY TARGET THEN
     INSERT (
         run_id,
         channel_id,
+        upload_long_id,
         created_at,
         updated_at,
         chart_expired_at,
         is_core,
         is_chart,
-        is_topic    
+        is_topic,
+        needs_initial_sync
     )
     VALUES (
         @run_id,
         source.channel_id,
+        "UULF" || SUBSTR(source.channel_id, 3),
         CURRENT_TIMESTAMP(),
         CURRENT_TIMESTAMP(),
         NULL,
         TRUE,
         FALSE,
-        NULL
+        NULL,
+        TRUE
     )
 
 # Existing channel leaves core
