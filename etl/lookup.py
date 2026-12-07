@@ -25,3 +25,13 @@ def get_upload_ids(
     upload_data = list(bq_client.query_from_file(sql_dir/"get_upload_ids.sql"))
     bq_client.query_from_file(sql_dir/"complete_initial_sync.sql")
     return upload_data
+
+
+def get_video_ids(
+    bq_client: BigqueryClient, 
+    sql_dir: PosixPath
+) -> Sequence[Row]:
+    return [
+        row.video_id
+        for row in bq_client.query_from_file(sql_dir/"get_video_ids.sql")
+    ]
