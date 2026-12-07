@@ -39,7 +39,7 @@ def ingest_music_chart(
         max_rows = 100,
         max_bytes = 8* 1024 * 1024
     )
-    response = yt_client.fetch_playlist_video(music_chart_id, is_new = True)
+    response = yt_client.fetch_playlist_video(music_chart_id, needs_initial_sync = True)
     for row in response:
         row["ingested_at"] = datetime.now().isoformat()
         buffer.add(row)
@@ -49,7 +49,7 @@ def ingest_music_chart(
 def ingest_upload(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient,
-    upload_data: list[Iterator]
+    upload_data: Sequence[Iterator]
 ) -> None:
     """Fetch videos from upload playlist of active channels and load it into BigQuery
 
@@ -58,7 +58,7 @@ def ingest_upload(
         bq_client: BigQuery client used to load the raw rows
         upload_data: Data for upload playlist
             upload_id: Youtube upload playlist ID of active channel to fetch videos
-            is_new: Whether this is the first ingestion for this upload playlist
+            needs_initial_sync: Whether this is the first ingestion for this upload playlist need initial sync
     """
 
     buffer = IngestionBuffer(
@@ -71,12 +71,19 @@ def ingest_upload(
     )
 
     for playlist_data in upload_data:
-        response = yt_client.fetch_playlist_video(playlist_data.upload_id, is_new = playlist_data.is_new)
+        response = yt_client.fetch_playlist_video(
+            playlist_data.upload_id, 
+            needs_initial_sync = playlist_data.needs_initial_sync
+        )
     
         for row in response:
             row["ingested_at"] = datetime.now().isoformat()
             buffer.add(row)
-        buffer.flush()
+
+        if playlist_data.needs_initial_sync:
+            buffer.flush()
+    
+    buffer.flush()
 
 
 def ingest_thread(

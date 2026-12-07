@@ -21,7 +21,13 @@ class YoutubeClient:
         )
 
 
-    def fetch_playlist_video(self, playlist_id: str, *, is_new: bool = False):
+    def fetch_playlist_video(
+        self, 
+        playlist_id: str, 
+        *, 
+        needs_initial_sync: bool = False,
+        part: str = "snippet,contentDetails"
+    ):
         """Fetch video data from a playlist
         """
         page_token = None
@@ -31,7 +37,7 @@ class YoutubeClient:
             extracted_time = datetime.now().isoformat()
 
             request = self.client.playlistItems().list(
-                part="id,status,snippet,contentDetails",
+                part=part,
                 maxResults=50,
                 pageToken=page_token,
                 playlistId=playlist_id
@@ -49,13 +55,18 @@ class YoutubeClient:
                 "payload": response
             }
 
-            if not is_new:
+            if not needs_initial_sync:
                 break
 
 
     def fetch_thread(
-            self, video_id: str, *, total_threads: int = 100, max_results: int = 100
-        ):
+        self, 
+        video_id: str, 
+        *,
+        part: str = "id,snippet",
+        total_threads: int = 100, 
+        max_results: int = 100
+    ):
         """Fetch thread data from a video
         """
         page_token = None
@@ -65,7 +76,7 @@ class YoutubeClient:
             extracted_time = datetime.now().isoformat()
 
             request = self.client.commentThreads().list(
-                part="id,snippet",
+                part=part,
                 maxResults=cnt,
                 pageToken=page_token,
                 videoId=video_id
@@ -87,6 +98,7 @@ class YoutubeClient:
         self, 
         channel_ids: str,
         *,
+        part: str = "snippet,contentDetails,statistics,topicDetails",
         max_results: int = 50
     ) -> Mapping[str, Any]:
         """Fetch channel data from these ids
@@ -95,7 +107,7 @@ class YoutubeClient:
         extracted_time = datetime.now().isoformat()
 
         request = self.client.channels().list(
-            part="snippet,contentDetails,statistics,topicDetails",
+            part=part,
             maxResults=max_results,
             id=channel_ids
         )
@@ -115,12 +127,13 @@ class YoutubeClient:
         self, 
         video_ids: str,
         *,
+        part: str = "snippet,contentDetails,statistics",
         max_results: int = 50
     ) -> Mapping[str, Any]:
         extracted_time = datetime.now().isoformat()
 
         request = self.client.videos().list(
-            part="snippet,contentDetails,statistics",
+            part=part,
             maxResults=max_results,
             id=video_ids
         )
@@ -137,17 +150,17 @@ class YoutubeClient:
         }
         
 
-
     def fetch_comment(
         self, 
         video_ids: str,
         *,
+        part: str = "id,snippet",
         max_results: int = 50
     ) -> Mapping[str, Any]:
         extracted_time = datetime.now().isoformat()
 
         request = self.client.videos().list(
-            part="id,snippet",
+            part=part,
             maxResults=max_results,
             id=video_ids
         )
