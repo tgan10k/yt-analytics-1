@@ -26,3 +26,8 @@ def transform_channel(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
     bq_client.query_from_file(sql_dir/"transform_dim_channel.sql")
     bq_client.query_from_file(sql_dir/"transform_channel_stats.sql")
     logger.info("Successfully Transform Channel data")
+
+
+def init_dim_video(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
+    bq_client.query_from_file(sql_dir/"init_dim_video.sql")
+    logger.info("Successfully Initialize Video")
