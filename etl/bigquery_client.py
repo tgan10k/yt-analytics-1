@@ -76,24 +76,14 @@ class BigqueryClient:
         parameters: dict = None,
         max_attempts: int = 3
     ) -> bigquery.table.RowIterator:
-        """Execute a SQL query.
 
-        Args:
-            sql_path: Path to the file containing the SQL query.
-            parameters: Optional mapping from named SQL parameters to
-                their values. Omit the `@` prefix from the keys. 
-                For example, use `{"run_id": "abc123"}` for `@run_id`.
-
-        Returns:
-            An iterator over the rows returned by BigQuery.
-        """
         if max_attempts < 1:
             raise ValueError("max_attempts must be positive")
 
         query_parameters = [bigquery.ScalarQueryParameter("run_id", "STRING", self._run_id)]
         while parameters:
-            column, (data_type, val) = parameters.popitem()
-            query_parameters.append(bigquery.ScalarQueryParameter(column, data_type, val))
+            col_name, param = parameters.popitem()
+            query_parameters.append(bigquery.ScalarQueryParameter(col_name, param["type"], param["value"]))
 
         job_config = bigquery.QueryJobConfig(query_parameters=query_parameters)
 
@@ -155,7 +145,18 @@ class BigqueryClient:
         *,
         parameters: dict = None,
         max_attempts: int = 3
-    ):
+    ) -> bigquery.table.RowIterator:
+        """Execute a SQL query file.
+
+        Args:
+            sql_path: Path to the file containing the SQL query.
+            parameters: Optional mapping from named SQL parameters to
+                their values. Omit the `@` prefix from the keys. 
+                For example, use `{"run_id": "abc123"}` for `@run_id`.
+
+        Returns:
+            An iterator over the rows returned by BigQuery.
+        """
         query = sql_path.read_text("utf-8")
         return self.query(query, sql_path.stem, parameters = parameters, max_attempts = max_attempts)
 

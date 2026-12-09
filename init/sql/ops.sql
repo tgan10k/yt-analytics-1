@@ -36,40 +36,61 @@ CREATE OR REPLACE VIEW `ops.view_active_channel` AS (
         )
 );
 
-CREATE OR REPLACE VIEW `ops.view_comment_video` AS (
+
+CREATE OR REPLACE VIEW `ops.view_active_video` AS (
     WITH chart_video AS (
-        SELECT DISTINCT video_id
+        SELECT 
+            video_id,
+            TIMESTAMP_DIFF(MAX(MAX(chart_published_at)) OVER(), MAX(chart_published_at), DAY) AS out_days
         FROM `clean.music_chart`
-        WHERE chart_published_at = (
-            SELECT MAX(chart_published_at)
-            FROM `clean.music_chart`
-        )
+        GROUP BY 1
+        QUALIFY out_days <= 7
     ),
-    recent_video AS (
-        SELECT DISTINCT v.video_id
-        FROM `clean.dim_video` v
-        JOIN `ops.view_active_channel` ch
-            ON v.channel_id = ch.channel_id
-        WHERE v.published_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP, INTERVAL 7 DAY)
-            AND v.category_id = 10
+    active_channel AS (
+        SELECT DISTINCT channel_id
+        FROM `ops.view_active_channel`
     ),
-    combined_video AS(
-        SELECT 
-            video_id, 
-            TRUE AS is_chart,
-            FALSE AS is_recent
-        FROM chart_video
-        UNION ALL
-        SELECT 
-            video_id, 
-            FALSE AS is_chart,
-            TRUE AS is_recent
-        FROM recent_video
+    candidate_video AS (
+        SELECT
+            d.video_id,
+            CASE
+                WHEN c.out_days = 0
+                    OR (
+                        ch.channel_id IS NOT NULL
+                        AND TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), d.published_at, DAY) <= 7
+                    )
+                    THEN 0
+                ELSE 2
+            END AS interval_days,
+            c.video_id IS NOT NULL AS is_chart,
+            d.last_comment_synced_at
+        FROM `clean.dim_video` d
+        LEFT JOIN chart_video AS c
+            ON d.video_id = c.video_id
+        LEFT JOIN active_channel ch
+            ON ch.channel_id = d.channel_id
+                AND d.category_id = 10
+                AND d.published_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY)
+        WHERE c.video_id IS NOT NULL
+            OR ch.channel_id IS NOT NULL
+    ),
+    latest_stats AS (
+        SELECT
+            video_id,
+            comment_count
+        FROM `clean.video_stats`
+        WHERE comment_count IS NOT NULL
+        QUALIFY ROW_NUMBER() OVER (PARTITION BY video_id ORDER BY created_at DESC) = 1
+            AND comment_count > 0
     )
     SELECT
-        video_id,
-        LOGICAL_OR(is_chart) AS is_chart,
-        LOGICAL_OR(is_recent) AS is_recent,
-    FROM combined_video
-    GROUP BY 1
+        d.video_id,
+        d.interval_days,
+        d.is_chart,
+        d.last_comment_synced_at
+    FROM candidate_video d
+    JOIN latest_stats s
+        ON d.video_id = s.video_id
+    WHERE d.last_comment_synced_at IS NULL
+        OR CURRENT_TIMESTAMP() >= TIMESTAMP_ADD(d.last_comment_synced_at, INTERVAL d.interval_days DAY)
 );

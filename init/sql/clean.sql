@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS `clean.dim_video` (
     tags ARRAY<STRING>,
 
     created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP
+    updated_at TIMESTAMP,
+    last_comment_synced_at TIMESTAMP
 )
 CLUSTER BY channel_id;
 
@@ -92,5 +93,4 @@ CREATE TABLE IF NOT EXISTS `clean.comment` (
     extracted_at TIMESTAMP, 
     ingestion_date DATE
 )
-PARTITION BY DATE(created_at);
-
+PARTITION BY ingestion_date;

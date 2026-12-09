@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from pathlib import PosixPath
 from collections.abc import Sequence
 from google.cloud.bigquery.table import Row
@@ -30,8 +31,31 @@ def get_upload_ids(
 def get_video_ids(
     bq_client: BigqueryClient, 
     sql_dir: PosixPath
-) -> Sequence[Row]:
+) -> Sequence[str]:
     return [
         row.video_id
         for row in bq_client.query_from_file(sql_dir/"get_video_ids.sql")
     ]
+
+
+def get_threads_video_ids(
+    bq_client: BigqueryClient, 
+    sql_dir: PosixPath,
+    *,
+    parameters: dict = None
+) -> Sequence[Row]:
+    video_data = list(bq_client.query_from_file(
+        sql_dir/"get_threads_video_ids.sql",
+        parameters=parameters
+    ))
+    sync_time = datetime.now(timezone.utc).isoformat()
+    bq_client.query_from_file(
+        sql_dir/"update_last_comment_synced_time.sql", 
+        parameters={ "last_comment_synced_at": 
+            {
+                "type": "TIMESTAMP", 
+                "value": sync_time
+        }}
+    )
+
+    return video_data

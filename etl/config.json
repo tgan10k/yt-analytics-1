@@ -1,0 +1,28 @@
+{
+    "total_cmt_fetched": {
+        "init_relv_cnt": {
+            "type": "INTEGER",
+            "value": 200
+        },
+        "init_latest_cnt": {
+            "type": "INTEGER",
+            "value": 300
+        },
+        "chart_relv_cnt": {
+            "type": "INTEGER",
+            "value": 0
+        },
+        "chart_latest_cnt": {
+            "type": "INTEGER",
+            "value": 200
+        },
+        "recent_relv_cnt": {
+            "type": "INTEGER",
+            "value": 0
+        },
+        "recent_latest_cnt": {
+            "type": "INTEGER",
+            "value": 100
+        }
+    }
+}
