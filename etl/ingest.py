@@ -6,8 +6,9 @@ the corresponding BigQuery table.
 """
 
 import logging
-from typing import Sequence, Iterator
+from typing import Sequence
 from datetime import datetime
+from google.cloud.bigquery.table import Row
 
 from etl.utils import get_raw_table_name
 from etl.ingest_buffer import IngestionBuffer, BigQueryLoader
@@ -49,7 +50,7 @@ def ingest_music_chart(
 def ingest_upload(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient,
-    upload_data: Sequence[Iterator]
+    upload_data: Sequence[Row]
 ) -> None:
     """Fetch videos from upload playlist of active channels and load it into BigQuery
 
@@ -89,7 +90,7 @@ def ingest_upload(
 def ingest_thread(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient, 
-    video_data: Sequence[Iterator]
+    video_data: Sequence[Row]
 ) -> None:
     """Fetch thread from a video and load it into BigQuery
     
@@ -103,18 +104,32 @@ def ingest_thread(
     buffer = IngestionBuffer(
         BigQueryLoader(
             bq_client,
-            get_raw_table_name("thread")
+            get_raw_table_name("comment")
         ),
         max_rows = 100,
         max_bytes = 8* 1024 * 1024
     )
     for data in video_data:
-        response = yt_client.fetch_thread(data.video_id, total_threads = data.total_threads)
+        response = yt_client.fetch_thread(
+            data.video_id, total_threads = data.latest_comments, order="time"
+        )
 
         for row in response:
             row["ingested_at"] = datetime.now().isoformat()
             buffer.add(row)
-        buffer.flush()
+
+        if data.needs_initial_sync:
+            relv_response = yt_client.fetch_thread(
+                data.video_id, total_threads = data.relv_comments, order="relevance"
+            )
+            
+            for row in relv_response:
+                row["ingested_at"] = datetime.now().isoformat()
+                buffer.add(row)
+
+            buffer.flush()
+    
+    buffer.flush()
 
 
 def ingest_channel(
@@ -189,37 +204,37 @@ def ingest_video(
     buffer.flush()
 
 
-def ingest_comment(
-    yt_client: YoutubeClient,
-    bq_client: BigqueryClient, 
-    comment_ids: Sequence[str],
-    *,
-    max_results: int = 50
-) -> None:
-    """Fetch YouTube comment data and load it into BigQuery
+# def ingest_comment(
+#     yt_client: YoutubeClient,
+#     bq_client: BigqueryClient, 
+#     comment_ids: Sequence[str],
+#     *,
+#     max_results: int = 50
+# ) -> None:
+#     """Fetch YouTube comment data and load it into BigQuery
     
-    Args:
-        yt_client: YouTube client used to fetch comment data
-        bq_client: BigQuery client used to load the raw responses
-        comment_ids: YouTube IDs of the targeted comments to fetch
-        max_results: Maximum number of comment IDs per request and the
-            result limit passed to the YouTube client. Defaults to 50
-    """
-    buffer = IngestionBuffer(
-        BigQueryLoader(
-            bq_client,
-            get_raw_table_name("comment")
-        ),
-        max_rows = 100,
-        max_bytes = 8* 1024 * 1024
-    )
-    cnt = len(comment_ids)
-    for i in range(0, cnt, max_results):
-        row = yt_client.fetch_comment(
-            ",".join(comment_ids[i: min(cnt, i + max_results)]),
-            max_results = max_results
-        )
-        row["ingested_at"] = datetime.now().isoformat()
-        buffer.add(row)
+#     Args:
+#         yt_client: YouTube client used to fetch comment data
+#         bq_client: BigQuery client used to load the raw responses
+#         comment_ids: YouTube IDs of the targeted comments to fetch
+#         max_results: Maximum number of comment IDs per request and the
+#             result limit passed to the YouTube client. Defaults to 50
+#     """
+#     buffer = IngestionBuffer(
+#         BigQueryLoader(
+#             bq_client,
+#             get_raw_table_name("comment")
+#         ),
+#         max_rows = 100,
+#         max_bytes = 8* 1024 * 1024
+#     )
+#     cnt = len(comment_ids)
+#     for i in range(0, cnt, max_results):
+#         row = yt_client.fetch_comment(
+#             ",".join(comment_ids[i: min(cnt, i + max_results)]),
+#             max_results = max_results
+#         )
+#         row["ingested_at"] = datetime.now().isoformat()
+#         buffer.add(row)
 
-    buffer.flush()
+#     buffer.flush()

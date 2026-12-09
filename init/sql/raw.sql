@@ -45,17 +45,6 @@ PARTITION BY DATE(ingested_at)
 CLUSTER BY source, run_id
 OPTIONS (partition_expiration_days = 7);
 
-CREATE TABLE IF NOT EXISTS `raw.raw_thread` (
-    run_id STRING NOT NULL,
-    extracted_at TIMESTAMP NOT NULL,
-    ingested_at TIMESTAMP NOT NULL,
-    source STRING,
-    payload JSON NOT NULL
-)
-PARTITION BY DATE(ingested_at)
-CLUSTER BY source, run_id
-OPTIONS (partition_expiration_days = 7);
-
 CREATE TABLE IF NOT EXISTS `raw.raw_comment` (
     run_id STRING NOT NULL,
     extracted_at TIMESTAMP NOT NULL,
@@ -66,4 +55,3 @@ CREATE TABLE IF NOT EXISTS `raw.raw_comment` (
 PARTITION BY DATE(ingested_at)
 CLUSTER BY source, run_id
 OPTIONS (partition_expiration_days = 7);
-

@@ -38,7 +38,6 @@ def get_raw_table_name(name):
         "channel": "raw.raw_channel",
         "init_video": "raw.raw_init_video",
         "video": "raw.raw_video",
-        "thread": "raw.raw_thread",
-        "comment": "raw.raw_comment",
+        "comment": "raw.raw_comment"
     }
     return factory[name]

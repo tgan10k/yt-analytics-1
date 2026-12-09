@@ -63,7 +63,8 @@ class YoutubeClient:
         self, 
         video_id: str, 
         *,
-        part: str = "id,snippet",
+        part: str = "id,snippet,replies",
+        order: str = "time",
         total_threads: int = 100, 
         max_results: int = 100
     ):
@@ -78,6 +79,7 @@ class YoutubeClient:
             request = self.client.commentThreads().list(
                 part=part,
                 maxResults=cnt,
+                order=order,
                 pageToken=page_token,
                 videoId=video_id
             )
