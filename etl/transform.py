@@ -37,3 +37,8 @@ def transform_video(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
     bq_client.query_from_file(sql_dir/"transform_dim_video.sql")
     bq_client.query_from_file(sql_dir/"transform_video_stats.sql")
     logger.info("Successfully Transform Video data")
+
+
+def transform_comment(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
+    bq_client.query_from_file(sql_dir/"transform_comment.sql")
+    logger.info("Successfully Transform Comment data")
