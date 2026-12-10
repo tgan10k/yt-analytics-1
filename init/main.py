@@ -5,7 +5,6 @@ import logging
 from pathlib import Path
 
 from etl.bigquery_client import BigqueryClient
-from etl.config import BigqueryConfig
 
 
 logger = logging.getLogger(__name__)
@@ -38,10 +37,10 @@ class Initialization:
         sql_files = list(sql_dir.glob("*.sql"))
 
         for sql_file in sql_files:
-            logger.info(f"Loading tables in dataset {sql_file.stem} ...")
+            logger.info(f"Creating tables in dataset {sql_file.stem} ...")
             bq_client.query_from_file(sql_dir/sql_file)
         
-        logger.info("Success: Create tables !!!")        
+        logger.info("Successfully Create tables !!!")        
             
 
     def ingest_seed_data(self, bq_client: BigqueryClient) -> None:
@@ -54,26 +53,23 @@ class Initialization:
             csv_meta = json.load(file)
 
         for table, file_name, schema in csv_meta:
-            logger.info(f"Loading tables in dataset {Path(file_name).stem} ...")
+            logger.info(f"Loading data {Path(file_name).stem} into table ...")
             bq_client.ingest_from_csv(
                 table = table,
                 file_path = self.init_path / "csv" / file_name,
                 schema = schema,
             )
-        logger.info("Success: Ingest seed data !!!")
+        logger.info("Successfully Ingest seed data !!!")
 
 
-    def run(self, bigquery_cfg: BigqueryConfig | None) -> None:
+    def run(self, bq_client: BigqueryClient | None) -> None:
         """Run the initial setup by creating tables and then loading seed data.
 
         Args:
             bigquery_cfg: BigQuery configuration for this initialization run.
         """
-        if not bigquery_cfg:
-            bigquery_cfg = BigqueryConfig(run_id = self.run_id)
-        bigquery = BigqueryClient(bigquery_cfg)
 
-        self.create_tables(bigquery)
-        self.ingest_seed_data(bigquery)
+        self.create_tables(bq_client)
+        self.ingest_seed_data(bq_client)
 
         logger.info("Successful Initialization Data PipeLine !!!")

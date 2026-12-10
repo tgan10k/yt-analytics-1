@@ -1,4 +1,4 @@
-"""Command-line entry point for the YouTube Analytics ETL pipeline."""
+"""YouTube Analytics ETL pipeline."""
 import os
 import logging
 import argparse
@@ -8,9 +8,11 @@ from dotenv import load_dotenv
 
 from google.oauth2 import service_account
 
-from init.main import Initialization
 from etl.utils import setup_logging
 from etl.config import BigqueryConfig
+from etl.bigquery_client import BigqueryClient
+
+from init.main import Initialization
 
 
 logger = logging.getLogger(__name__)
@@ -41,10 +43,11 @@ class ETL:
         self.run_id = f"run_{run_time}_{str(uuid4())[:6]}"
 
         creds = service_account.Credentials.from_service_account_file(os.getenv("CRED_FILE"))
-        self.bigquery_cfg = BigqueryConfig(
+        bigquery_cfg = BigqueryConfig(
             run_id = self.run_id,
             creds = creds
         )
+        self.bq_client = BigqueryClient(bigquery_cfg)
 
         # Config
         setup_logging(self.args.workflow, self.run_id)
@@ -57,7 +60,7 @@ class ETL:
         regular pipeline workflows for the first time.
         """
         init = Initialization(self.run_id)
-        init.run(self.bigquery_cfg)
+        init.run(self.bq_client)
 
 
     # Map CLI workflow names to their handler methods.
