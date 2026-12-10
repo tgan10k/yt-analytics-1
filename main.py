@@ -1,16 +1,19 @@
 """YouTube Analytics ETL pipeline."""
 import os
+import json
 import logging
 import argparse
 from uuid import uuid4
+from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
 
 from google.oauth2 import service_account
 
 from etl.utils import setup_logging
-from etl.config import BigqueryConfig
+from etl.config import BigqueryConfig, YoutubeConfig
 from etl.bigquery_client import BigqueryClient
+from etl.youtube_client import YoutubeClient
 
 from init.main import Initialization
 
@@ -27,6 +30,7 @@ def parse_args() -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description="Youtube Analytics Data Pipeline")
     parser.add_argument("-w", "--workflow", type=str, default="daily", help="Workflow (default: daily)")
+    parser.add_argument("-cfg", "--config_file", type=str, default="etl/config.json", help="Configuration File")
 
     return parser.parse_args()
 
@@ -38,18 +42,31 @@ class ETL:
         # Parse arg
         self.args = parse_args()
 
+        # Get env
+        sql_dir = Path(os.getenv("TRANFORMATION__SQL_DIR"))
+        with open(self.args.f_cmt_cfg, "r") as file:
+            cfg = json.load(file)
+
         # Prepare
         run_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         self.run_id = f"run_{run_time}_{str(uuid4())[:6]}"
 
+        # Setup BigQuery Client
         creds = service_account.Credentials.from_service_account_file(os.getenv("CRED_FILE"))
-        bigquery_cfg = BigqueryConfig(
+        bq_cfg = BigqueryConfig(
             run_id = self.run_id,
             creds = creds
         )
-        self.bq_client = BigqueryClient(bigquery_cfg)
+        self.bq_client = BigqueryClient(bq_cfg)
 
-        # Config
+        # Setup Youtube Client
+        yt_cfg = YoutubeConfig(
+            run_id = self.run_id,
+            api_key = os.getenv("YOUTUBE_API__KEY")
+        )
+        self.yt_client = YoutubeClient(yt_cfg)
+
+        # Config logging
         setup_logging(self.args.workflow, self.run_id)
 
 
