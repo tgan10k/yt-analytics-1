@@ -19,7 +19,7 @@ from etl.bigquery_client import BigqueryClient
 logger = logging.getLogger(__name__)
 
 
-def ingest_music_chart(
+def ingest_raw_music_chart(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient, 
     music_chart_id: str
@@ -47,7 +47,7 @@ def ingest_music_chart(
     buffer.flush()
 
 
-def ingest_upload(
+def ingest_raw_upload(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient,
     upload_data: Sequence[Row]
@@ -87,7 +87,7 @@ def ingest_upload(
     buffer.flush()
 
 
-def ingest_thread(
+def ingest_raw_thread(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient, 
     video_data: Sequence[Row]
@@ -132,7 +132,7 @@ def ingest_thread(
     buffer.flush()
 
 
-def ingest_channel(
+def ingest_raw_channel(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient, 
     active_channel_ids: Sequence[str],
@@ -168,7 +168,7 @@ def ingest_channel(
     buffer.flush()
 
 
-def ingest_video(
+def ingest_raw_video(
     yt_client: YoutubeClient,
     bq_client: BigqueryClient, 
     video_ids: Sequence[str],
@@ -204,7 +204,7 @@ def ingest_video(
     buffer.flush()
 
 
-# def ingest_comment(
+# def ingest_raw_comment(
 #     yt_client: YoutubeClient,
 #     bq_client: BigqueryClient, 
 #     comment_ids: Sequence[str],
