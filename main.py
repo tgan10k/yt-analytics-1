@@ -15,16 +15,23 @@ from etl.config import BigqueryConfig, YoutubeConfig
 from etl.bigquery_client import BigqueryClient
 from etl.youtube_client import YoutubeClient
 from etl.ingest import (
+    ingest_raw_music_chart,
+    ingest_raw_channel,
     ingest_raw_upload,
     ingest_raw_thread,
     ingest_raw_video
 )
 from etl.transform import (
+    transform_music_chart,
+    sync_tracking_channel,
+    mark_topic_channel,
+    transform_channel,
     init_dim_video,
     transform_video,
     transform_comment
 )
 from etl.lookup import (
+    get_active_channel_ids,
     get_upload_ids, 
     get_video_ids, 
     get_threads_video_ids
@@ -44,7 +51,8 @@ def parse_args() -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description="Youtube Analytics Data Pipeline")
     parser.add_argument("-w", "--workflow", type=str, default="daily", help="Workflow (default: daily)")
-    parser.add_argument("-cfg", "--config_file", type=str, default="etl/config.json", help="Configuration File")
+    parser.add_argument("-cfg", "--config-file", type=str, default="etl/config.json", help="Configuration File")
+    parser.add_argument("--sql-dir", type=str, default="etl/sql/", help="SQL Scripts Directory")
 
     return parser.parse_args()
 
@@ -57,7 +65,8 @@ class ETL:
         self.args = parse_args()
 
         # Get env
-        self.sql_dir = Path(os.getenv("TRANFORMATION__SQL_DIR"))
+        self.sql_dir = Path(self.args.sql_dir)
+        self.chart_id = os.getenv("YOUTUBE_API__TOP_ID")
         with open(self.args.config_file, "r") as file:
             self.cfg = json.load(file)
 
@@ -110,6 +119,29 @@ class ETL:
         transform_comment(self.bq_client, self.sql_dir)
 
 
+    def weekly_run(self):
+        """Run the daily YouTube Analytics ingestion and transformation workflow.
+        
+        Discover videos and channels from Youtube Music Chart, 
+        sync active channels from core channels and in-chart channels, and run daily job.
+        """
+
+        logger.info("Process Music Chart ...")
+        ingest_raw_music_chart(self.yt_client, self.bq_client, self.chart_id)
+        transform_music_chart(self.bq_client, self.sql_dir)
+
+        logger.info("Sync Active Channels ...")
+        sync_tracking_channel(self.bq_client, self.sql_dir)
+        
+        logger.info("Process Channels ...")
+        active_channel_ids = get_active_channel_ids(self.bq_client, self.sql_dir)
+        ingest_raw_channel(self.yt_client, self.bq_client, active_channel_ids)
+        mark_topic_channel(self.bq_client, self.sql_dir)
+        transform_channel(self.bq_client, self.sql_dir)
+
+        self.daily_run()
+
+
     def init_run(self):
         """Run the first-time BigQuery setup.
 
@@ -123,7 +155,8 @@ class ETL:
     # Map CLI workflow names to their handler methods.
     WORKFLOWS = {
         "init": init_run,
-        "daily": daily_run
+        "daily": daily_run,
+        "weekly": weekly_run
     }
     def main(self):
         """Execute the handler for the selected workflow."""
