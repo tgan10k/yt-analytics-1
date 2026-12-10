@@ -5,7 +5,7 @@ import logging
 import argparse
 from uuid import uuid4
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 from google.oauth2 import service_account
@@ -71,7 +71,7 @@ class ETL:
             self.cfg = json.load(file)
 
         # Prepare
-        run_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        run_time = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S")
         self.run_id = f"run_{run_time}_{str(uuid4())[:6]}"
 
         # Setup BigQuery Client

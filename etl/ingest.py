@@ -7,7 +7,7 @@ the corresponding BigQuery table.
 
 import logging
 from typing import Sequence
-from datetime import datetime
+from datetime import datetime, timezone
 from google.cloud.bigquery.table import Row
 
 from etl.utils import get_raw_table_name
@@ -42,7 +42,7 @@ def ingest_raw_music_chart(
     )
     response = yt_client.fetch_playlist_video(music_chart_id, needs_initial_sync = True)
     for row in response:
-        row["ingested_at"] = datetime.now().isoformat()
+        row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
     buffer.flush()
 
@@ -78,7 +78,7 @@ def ingest_raw_upload(
         )
     
         for row in response:
-            row["ingested_at"] = datetime.now().isoformat()
+            row["ingested_at"] = datetime.now(timezone.utc).isoformat()
             buffer.add(row)
 
         if playlist_data.needs_initial_sync:
@@ -115,7 +115,7 @@ def ingest_raw_thread(
         )
 
         for row in response:
-            row["ingested_at"] = datetime.now().isoformat()
+            row["ingested_at"] = datetime.now(timezone.utc).isoformat()
             buffer.add(row)
 
         if data.needs_initial_sync:
@@ -124,7 +124,7 @@ def ingest_raw_thread(
             )
             
             for row in relv_response:
-                row["ingested_at"] = datetime.now().isoformat()
+                row["ingested_at"] = datetime.now(timezone.utc).isoformat()
                 buffer.add(row)
 
             buffer.flush()
@@ -162,7 +162,7 @@ def ingest_raw_channel(
             ",".join(active_channel_ids[i: min(cnt, i + max_results)]),
             max_results = max_results
         )
-        row["ingested_at"] = datetime.now().isoformat()
+        row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
 
     buffer.flush()
@@ -198,7 +198,7 @@ def ingest_raw_video(
             ",".join(video_ids[i: min(cnt, i + max_results)]),
             max_results = max_results
         )
-        row["ingested_at"] = datetime.now().isoformat()
+        row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
 
     buffer.flush()
@@ -234,7 +234,7 @@ def ingest_raw_video(
 #             ",".join(comment_ids[i: min(cnt, i + max_results)]),
 #             max_results = max_results
 #         )
-#         row["ingested_at"] = datetime.now().isoformat()
+#         row["ingested_at"] = datetime.now(timezone.utc).isoformat()
 #         buffer.add(row)
 
 #     buffer.flush()

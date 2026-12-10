@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from googleapiclient.discovery import build
@@ -34,7 +34,7 @@ class YoutubeClient:
         cnt = 0
         
         while cnt == 0 or page_token:
-            extracted_time = datetime.now().isoformat()
+            extracted_time = datetime.now(timezone.utc).isoformat()
 
             request = self.client.playlistItems().list(
                 part=part,
@@ -74,7 +74,7 @@ class YoutubeClient:
         total_cnt = total_threads
         while total_cnt == total_threads or (total_cnt > 0 and page_token):
             cnt = min(total_cnt, max_results)
-            extracted_time = datetime.now().isoformat()
+            extracted_time = datetime.now(timezone.utc).isoformat()
 
             request = self.client.commentThreads().list(
                 part=part,
@@ -106,7 +106,7 @@ class YoutubeClient:
         """Fetch channel data from these ids
         """
 
-        extracted_time = datetime.now().isoformat()
+        extracted_time = datetime.now(timezone.utc).isoformat()
 
         request = self.client.channels().list(
             part=part,
@@ -132,7 +132,7 @@ class YoutubeClient:
         part: str = "snippet,contentDetails,statistics",
         max_results: int = 50
     ) -> Mapping[str, Any]:
-        extracted_time = datetime.now().isoformat()
+        extracted_time = datetime.now(timezone.utc).isoformat()
 
         request = self.client.videos().list(
             part=part,
@@ -159,7 +159,7 @@ class YoutubeClient:
         part: str = "id,snippet",
         max_results: int = 50
     ) -> Mapping[str, Any]:
-        extracted_time = datetime.now().isoformat()
+        extracted_time = datetime.now(timezone.utc).isoformat()
 
         request = self.client.videos().list(
             part=part,
