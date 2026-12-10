@@ -14,7 +14,21 @@ from etl.utils import setup_logging
 from etl.config import BigqueryConfig, YoutubeConfig
 from etl.bigquery_client import BigqueryClient
 from etl.youtube_client import YoutubeClient
-
+from etl.ingest import (
+    ingest_raw_upload,
+    ingest_raw_thread,
+    ingest_raw_video
+)
+from etl.transform import (
+    init_dim_video,
+    transform_video,
+    transform_comment
+)
+from etl.lookup import (
+    get_upload_ids, 
+    get_video_ids, 
+    get_threads_video_ids
+)
 from init.main import Initialization
 
 
@@ -43,9 +57,9 @@ class ETL:
         self.args = parse_args()
 
         # Get env
-        sql_dir = Path(os.getenv("TRANFORMATION__SQL_DIR"))
-        with open(self.args.f_cmt_cfg, "r") as file:
-            cfg = json.load(file)
+        self.sql_dir = Path(os.getenv("TRANFORMATION__SQL_DIR"))
+        with open(self.args.config_file, "r") as file:
+            self.cfg = json.load(file)
 
         # Prepare
         run_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -70,6 +84,32 @@ class ETL:
         setup_logging(self.args.workflow, self.run_id)
 
 
+    def daily_run(self):
+        """Run the daily YouTube Analytics ingestion and transformation workflow.
+
+        Discover videos from active channels, refresh tracked videos, and sync comments.
+        """
+        
+        logger.info("Init Videos in Upload Playlists of Active Channels ...")
+        upload_data = get_upload_ids(self.bq_client, self.sql_dir)
+        ingest_raw_upload(self.yt_client, self.bq_client, upload_data)
+        init_dim_video(self.bq_client, self.sql_dir)
+
+        logger.info("Process Videos ...")
+        video_ids = get_video_ids(self.bq_client, self.sql_dir)
+        ingest_raw_video(self.yt_client, self.bq_client, video_ids)
+        transform_video(self.bq_client, self.sql_dir)
+
+        logger.info("Process Comments ...")
+        threads_video_data = get_threads_video_ids(
+            self.bq_client, 
+            self.sql_dir,
+            parameters=self.cfg["total_cmt_fetched"]
+        )
+        ingest_raw_thread(self.yt_client, self.bq_client, threads_video_data)
+        transform_comment(self.bq_client, self.sql_dir)
+
+
     def init_run(self):
         """Run the first-time BigQuery setup.
 
@@ -82,7 +122,8 @@ class ETL:
 
     # Map CLI workflow names to their handler methods.
     WORKFLOWS = {
-        "init": init_run
+        "init": init_run,
+        "daily": daily_run
     }
     def main(self):
         """Execute the handler for the selected workflow."""
