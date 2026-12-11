@@ -2,12 +2,32 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
+from google.cloud import secretmanager
 from googleapiclient.discovery import build
 
 from etl.config import YoutubeConfig
 
 
 logger = logging.getLogger(__name__)
+
+
+def get_youtube_api_key(project_id: str) -> str:
+    """Load the YouTube Data API key from Secret Manager.
+
+    Args:
+        project_id: ID of the Google Cloud project containing the secret.
+
+    Returns:
+        The API key from the latest version of the ``youtube-api-key`` secret.
+    """
+    
+    with secretmanager.SecretManagerServiceClient() as client:
+        response = client.access_secret_version(
+            request = {
+                "name": f"projects/{project_id}/secrets/yt-api-key/versions/latest"
+            }
+        )
+    return response.payload.data
 
 
 class YoutubeClient:

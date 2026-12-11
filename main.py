@@ -8,12 +8,13 @@ from pathlib import Path
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 
-from google.oauth2 import service_account
+import google.auth
+# from google.oauth2 import service_account
 
 from etl.utils import setup_logging
 from etl.config import BigqueryConfig, YoutubeConfig
 from etl.bigquery_client import BigqueryClient
-from etl.youtube_client import YoutubeClient
+from etl.youtube_client import YoutubeClient, get_youtube_api_key
 from etl.ingest import (
     ingest_raw_music_chart,
     ingest_raw_channel,
@@ -64,28 +65,27 @@ class ETL:
         # Parse arg
         self.args = parse_args()
 
+        # Get VM Metadata
+        _, self.project_id = google.auth.default()
+
         # Get env
         self.sql_dir = Path(self.args.sql_dir)
-        self.chart_id = os.getenv("YOUTUBE_API__TOP_ID")
         with open(self.args.config_file, "r") as file:
             self.cfg = json.load(file)
+        self.chart_id = self.cfg["yt_chart_id"]
 
         # Prepare
         run_time = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S")
         self.run_id = f"run_{run_time}_{str(uuid4())[:6]}"
 
         # Setup BigQuery Client
-        creds = service_account.Credentials.from_service_account_file(os.getenv("CRED_FILE"))
-        bq_cfg = BigqueryConfig(
-            run_id = self.run_id,
-            creds = creds
-        )
+        bq_cfg = BigqueryConfig(run_id = self.run_id)
         self.bq_client = BigqueryClient(bq_cfg)
 
         # Setup Youtube Client
         yt_cfg = YoutubeConfig(
             run_id = self.run_id,
-            api_key = os.getenv("YOUTUBE_API__KEY")
+            api_key = get_youtube_api_key(self.project_id)
         )
         self.yt_client = YoutubeClient(yt_cfg)
 

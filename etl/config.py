@@ -1,9 +1,7 @@
-from typing import Any
 from pathlib import PosixPath
 from dataclasses import dataclass
 from google.oauth2 import service_account
 
-RawResponse = dict[str, Any]
 
 @dataclass
 class BigqueryConfig:

@@ -54,10 +54,15 @@ class BigqueryClient:
             cfg: Configuration used to initialize the client.
         """
         self._run_id = cfg.run_id
-        self._creds= cfg.creds
+
+        _creds = _project_id = None
+        if cfg.creds:
+            _creds = cfg.creds
+            _project_id = _creds.project_id
+
         self._client = bigquery.Client(
-            credentials = self._creds, 
-            project = self._creds.project_id,
+            credentials = _creds, 
+            project = _project_id,
             location = cfg.location
         )
 
