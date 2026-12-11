@@ -3,6 +3,16 @@ from pathlib import Path
 
 
 def setup_logging(workflow: str, run_id: str, level: int = logging.INFO,) -> None:
+    """Configure logging for a workflow run.
+
+    Write to a log file named after `run_id` under `logs/<workflow>/`.
+
+    Args:
+        workflow: Workflow name used as the log directory name.
+        run_id: Identifier used to name the log file.
+        level: Minimum logging level.
+    """
+
     log_path = Path.cwd() / "logs" / workflow
     log_path.mkdir(parents = True, exist_ok = True)
     log_file = log_path / f"{run_id}.log"
@@ -33,6 +43,15 @@ def setup_logging(workflow: str, run_id: str, level: int = logging.INFO,) -> Non
 
 
 def get_raw_table_name(name):
+    """Return the dataset-qualified name of a raw BigQuery table.
+
+    Args:
+        name: Unqualified table name, such as `channel`.
+
+    Returns:
+        The table name in `dataset.table` format, such as `raw.channel`.
+    """
+    
     factory =  {
         "music_chart": "raw.raw_music_chart",
         "channel": "raw.raw_channel",
