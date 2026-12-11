@@ -11,7 +11,19 @@ logger = logging.getLogger(__name__)
 
 
 class YoutubeClient:
+    """Fetch YouTube API data and wrap each response in a raw ingestion row.
+
+    Each row contains `run_id`, `extracted_at`, `source` (always `"youtube"`),
+    and `payload` (the original API response).
+    """
+
     def __init__(self, cfg: YoutubeConfig):
+        """Initialize the YouTube client.
+
+        Args:
+            cfg: Configuration for the YouTube API client.
+        """
+
         self.run_id = cfg.run_id
         self.retries = cfg.retries
         self.client = build(
@@ -28,8 +40,17 @@ class YoutubeClient:
         needs_initial_sync: bool = False,
         part: str = "snippet,contentDetails"
     ):
-        """Fetch video data from a playlist
+        """Fetch playlist items for an initial or incremental sync.
+
+        Args:
+            playlist_id: YouTube playlist ID.
+            needs_initial_sync: Whether the playlist needs its first sync.
+            part: Comma-separated playlist item resource parts to request.
+
+        Yields:
+            One raw ingestion row per API response page.
         """
+
         page_token = None
         cnt = 0
         
@@ -68,8 +89,19 @@ class YoutubeClient:
         total_threads: int = 100, 
         max_results: int = 100
     ):
-        """Fetch thread data from a video
+        """Fetch comment threads for a YouTube video.
+
+        Args:
+            video_id: YouTube video ID.
+            part: Comma-separated comment thread resource parts to request.
+            order: Sort order for the comment threads.
+            total_threads: Target number of threads to fetch across all pages.
+            max_results: Requested number of threads per page.
+
+        Yields:
+            One raw ingestion row per API response page.
         """
+
         page_token = None
         total_cnt = total_threads
         while total_cnt == total_threads or (total_cnt > 0 and page_token):
@@ -103,7 +135,15 @@ class YoutubeClient:
         part: str = "snippet,contentDetails,statistics,topicDetails",
         max_results: int = 50
     ) -> Mapping[str, Any]:
-        """Fetch channel data from these ids
+        """Fetch data for a batch of YouTube channels.
+
+        Args:
+            channel_ids: Comma-separated YouTube channel IDs.
+            part: Comma-separated channel resource parts to request.
+            max_results: Requested result limit for the API call.
+
+        Returns:
+            A raw ingestion row containing the API response.
         """
 
         extracted_time = datetime.now(timezone.utc).isoformat()
@@ -132,6 +172,17 @@ class YoutubeClient:
         part: str = "snippet,contentDetails,statistics",
         max_results: int = 50
     ) -> Mapping[str, Any]:
+        """Fetch data for a batch of YouTube videos.
+
+        Args:
+            video_ids: Comma-separated YouTube video IDs.
+            part: Comma-separated video resource parts to request.
+            max_results: Requested result limit for the API call.
+
+        Returns:
+            A raw ingestion row containing the API response.
+        """
+        
         extracted_time = datetime.now(timezone.utc).isoformat()
 
         request = self.client.videos().list(
@@ -159,6 +210,17 @@ class YoutubeClient:
         part: str = "id,snippet",
         max_results: int = 50
     ) -> Mapping[str, Any]:
+        """Fetch YouTube comments in a single API request.
+
+        Args:
+            video_ids: Comma-separated IDs used to look up comments.
+            part: Comma-separated comment resource parts to request.
+            max_results: Requested result limit for the API call.
+
+        Returns:
+            A raw ingestion row containing the API response.
+        """
+        
         extracted_time = datetime.now(timezone.utc).isoformat()
 
         request = self.client.videos().list(
