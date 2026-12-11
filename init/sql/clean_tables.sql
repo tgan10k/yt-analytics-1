@@ -1,6 +1,3 @@
-CREATE SCHEMA IF NOT EXISTS `clean`
-OPTIONS (description = 'Clean dataset');
-
 CREATE TABLE IF NOT EXISTS `clean.music_chart` (
     run_id STRING NOT NULL,
     source STRING,

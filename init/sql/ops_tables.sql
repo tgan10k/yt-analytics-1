@@ -1,6 +1,3 @@
-CREATE SCHEMA IF NOT EXISTS `ops`
-OPTIONS (description = 'Operation dataset');
-
 CREATE TABLE IF NOT EXISTS `ops.core_channel` (
     channel_id STRING PRIMARY KEY NOT ENFORCED, 
     channel_name STRING

@@ -26,6 +26,15 @@ class Initialization:
         self.run_id = run_id
         self.init_path = Path(__file__).resolve().parent
 
+
+    def create_datasets(self, bq_client: BigqueryClient) -> None:
+        """Create the BigQuery datasets required by the pipeline.
+        
+        Args:
+            bigquery: Client used to execute the table creation statements.
+        """
+        logger.info(f"Creating datasets ...")
+        bq_client.query_from_file(self.init_path/"sql"/"datasets.sql")
     
     def create_tables(self, bq_client: BigqueryClient) -> None:
         """Create the BigQuery tables required by the pipeline.
@@ -34,7 +43,7 @@ class Initialization:
             bigquery: Client used to execute the table creation statements.
         """
         sql_dir = self.init_path/"sql"
-        sql_files = list(sql_dir.glob("*.sql"))
+        sql_files = list(sql_dir.glob("*_tables.sql"))
 
         for sql_file in sql_files:
             logger.info(f"Creating tables in dataset {sql_file.stem} ...")
@@ -69,6 +78,7 @@ class Initialization:
             bigquery_cfg: BigQuery configuration for this initialization run.
         """
 
+        self.create_datasets(bq_client)
         self.create_tables(bq_client)
         self.ingest_seed_data(bq_client)
 

@@ -1,6 +1,3 @@
-CREATE SCHEMA IF NOT EXISTS `raw`
-OPTIONS (description = 'Raw dataset');
-
 CREATE TABLE IF NOT EXISTS `raw.raw_music_chart` (
     run_id STRING NOT NULL,
     extracted_at TIMESTAMP NOT NULL,
