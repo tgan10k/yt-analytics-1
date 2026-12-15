@@ -12,7 +12,7 @@ from google.cloud.bigquery.table import Row
 
 from etl.utils import get_raw_table_name
 from etl.ingest_buffer import IngestionBuffer, BigQueryLoader
-from etl.youtube_client import YoutubeClient
+from etl.youtube_client import YoutubeClient, SKIP_REASONS
 from etl.bigquery_client import BigqueryClient
 
 
@@ -74,7 +74,8 @@ def ingest_raw_upload(
     for playlist_data in upload_data:
         response = yt_client.fetch_playlist_video(
             playlist_data.upload_id, 
-            needs_initial_sync = playlist_data.needs_initial_sync
+            needs_initial_sync = playlist_data.needs_initial_sync, 
+            skip_reasons=SKIP_REASONS["upload_playlist"]
         )
     
         for row in response:
@@ -111,7 +112,10 @@ def ingest_raw_thread(
     )
     for data in video_data:
         response = yt_client.fetch_thread(
-            data.video_id, total_threads = data.latest_comments, order="time"
+            data.video_id, 
+            total_threads = data.latest_comments, 
+            order="time", 
+            skip_reasons=SKIP_REASONS["thread"]
         )
 
         for row in response:
@@ -120,7 +124,10 @@ def ingest_raw_thread(
 
         if data.needs_initial_sync:
             relv_response = yt_client.fetch_thread(
-                data.video_id, total_threads = data.relv_comments, order="relevance"
+                data.video_id, 
+                total_threads = data.relv_comments, 
+                order="relevance", 
+                skip_reasons=SKIP_REASONS["thread"]
             )
             
             for row in relv_response:

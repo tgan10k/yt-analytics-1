@@ -1,14 +1,32 @@
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
 from google.cloud import secretmanager
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 
 from etl.config import YoutubeConfig
 
 
 logger = logging.getLogger(__name__)
+
+
+SKIP_REASONS = {
+    "chart": set(),
+    "video": set(),
+    "channel": set(),
+    "comment": set(),
+    "thread": {
+        "commentsDisabled",
+        "videoNotFound",
+    },
+    "upload_playlist": {
+        "playlistNotFound",
+        "playlistItemsNotAccessible",
+    },
+}
 
 
 def get_youtube_api_key(project_id: str) -> str:
@@ -28,6 +46,49 @@ def get_youtube_api_key(project_id: str) -> str:
             }
         )
     return response.payload.data
+
+
+class YouTubeFatalError(Exception):
+    """Indicate a workflow-level YouTube API failure."""
+
+
+FATAL_REASONS = {
+    "quotaExceeded",
+    "dailyLimitExceeded",
+    "dailyLimitExceededUnreg",
+    "accessNotConfigured",
+    "keyInvalid",
+    "keyExpired",
+    "insufficientPermissions",
+    "accountDeleted",
+    "accountDisabled",
+    "accountUnverified",
+    "rateLimitExceededUnreg",
+    "userRateLimitExceededUnreg",
+    "variableTermExpiredDailyExceeded",
+    "variableTermLimitExceeded",
+}
+
+
+def get_error_reasons(error: HttpError) -> set[str]:
+    """Extract structured error reasons from an HTTP error."""
+    try:
+        payload = json.loads(error.content)
+        return {
+            item["reason"]
+            for item in payload.get("error", {}).get("errors", [])
+            if "reason" in item
+        }
+    except (ValueError, TypeError, AttributeError):
+        return set()
+
+
+def is_fatal_error(error: HttpError) -> bool:
+    """Determine whether an error requires stopping the workflow."""
+    return (
+        error.resp.status in {401, 402}
+        or bool(get_error_reasons(error) & FATAL_REASONS)
+    )
 
 
 class YoutubeClient:
@@ -53,10 +114,35 @@ class YoutubeClient:
         )
 
 
+    def _execute(
+        self,
+        request,
+        *,
+        skip_reasons: set[str] | None = None,
+        num_retries: int = 3,
+    ) -> dict | None:
+
+        try:
+            return request.execute(num_retries=num_retries)
+
+        except HttpError as error:
+            reasons = get_error_reasons(error)
+
+            if is_fatal_error(error):
+                raise YouTubeFatalError(f"YouTube API fatal error: {reasons}") from error
+
+            if reasons and reasons <= (skip_reasons or set()):
+                logger.warning(f"Skipping resource: status={error.resp.status}, reasons={reasons}")
+                return None
+
+            raise
+
+
     def fetch_playlist_video(
         self, 
         playlist_id: str, 
-        *, 
+        *,
+        skip_reasons: set[str] | None = None,
         needs_initial_sync: bool = False,
         part: str = "snippet,contentDetails"
     ):
@@ -83,7 +169,7 @@ class YoutubeClient:
                 pageToken=page_token,
                 playlistId=playlist_id
             )
-            response = request.execute(num_retries = self.retries)
+            response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
             page_token = response["nextPageToken"] if "nextPageToken" in response else None
             cnt += len(response["items"])
 
@@ -104,6 +190,7 @@ class YoutubeClient:
         self, 
         video_id: str, 
         *,
+        skip_reasons: set[str] | None = None,
         part: str = "id,snippet,replies",
         order: str = "time",
         total_threads: int = 100, 
@@ -135,7 +222,7 @@ class YoutubeClient:
                 pageToken=page_token,
                 videoId=video_id
             )
-            response = request.execute(num_retries = self.retries)
+            response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
             page_token = response["nextPageToken"] if "nextPageToken" in response else None
             total_cnt -= cnt
 
@@ -152,6 +239,7 @@ class YoutubeClient:
         self, 
         channel_ids: str,
         *,
+        skip_reasons: set[str] | None = None,
         part: str = "snippet,contentDetails,statistics,topicDetails",
         max_results: int = 50
     ) -> Mapping[str, Any]:
@@ -173,7 +261,7 @@ class YoutubeClient:
             maxResults=max_results,
             id=channel_ids
         )
-        response = request.execute(num_retries = self.retries)
+        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
         cnt = len(response["items"])
         logger.info(f"Fetch channels: run_id={self.run_id} - time={extracted_time} - {cnt} records")
 
@@ -189,6 +277,7 @@ class YoutubeClient:
         self, 
         video_ids: str,
         *,
+        skip_reasons: set[str] | None = None,
         part: str = "snippet,contentDetails,statistics",
         max_results: int = 50
     ) -> Mapping[str, Any]:
@@ -210,7 +299,7 @@ class YoutubeClient:
             maxResults=max_results,
             id=video_ids
         )
-        response = request.execute(num_retries = self.retries)
+        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
 
         cnt = len(response["items"])
         logger.info(f"Fetch videos: run_id={self.run_id} - time={extracted_time} - {cnt} records")
@@ -227,6 +316,7 @@ class YoutubeClient:
         self, 
         video_ids: str,
         *,
+        skip_reasons: set[str] | None = None,
         part: str = "id,snippet",
         max_results: int = 50
     ) -> Mapping[str, Any]:
@@ -248,7 +338,7 @@ class YoutubeClient:
             maxResults=max_results,
             id=video_ids
         )
-        response = request.execute(num_retries = self.retries)
+        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
 
         cnt = len(response["items"])
         logger.info(f"Fetch child comments: run_id={self.run_id} - time={extracted_time} - {cnt} records")
