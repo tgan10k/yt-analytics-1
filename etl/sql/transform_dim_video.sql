@@ -15,6 +15,9 @@ USING (
                 FROM UNNEST(JSON_VALUE_ARRAY(video, '$.snippet.tags')) AS tag
                 ORDER BY tag
             ) AS tags,
+            JSON_VALUE(video, '$.status.privacyStatus') = 'public' AS is_public,
+            JSON_VALUE(video, '$.status.publicStatsViewable') AS stats_viewable,
+            JSON_VALUE(video, '$.statistics.commentCount') > 0 AS have_comment,
             raw.extracted_at
         FROM `raw.raw_video` AS raw
         CROSS JOIN UNNEST(JSON_QUERY_ARRAY(raw.payload, '$.items')) AS video
@@ -30,6 +33,9 @@ USING (
         duration,
         has_caption,
         tags,
+        is_public,
+        stats_viewable,
+        have_comment,
         extracted_at
     FROM parsed
     WHERE video_id IS NOT NULL
@@ -44,6 +50,7 @@ WHEN MATCHED
             source.extracted_at >= target.updated_at
             AND (
                 source.video_title IS DISTINCT FROM target.video_title
+                OR source.have_comment IS DISTINCT FROM target.have_comment
                 OR source.video_description IS DISTINCT FROM target.video_description
                 OR source.category_id IS DISTINCT FROM target.category_id
                 OR source.duration IS DISTINCT FROM target.duration
@@ -54,6 +61,7 @@ WHEN MATCHED
 THEN
     UPDATE SET
         video_title = source.video_title,
+        have_comment = source.have_comment,
         video_description = source.video_description,
         published_at = source.published_at,
         category_id = source.category_id,
@@ -73,6 +81,9 @@ WHEN NOT MATCHED THEN
         duration,
         has_caption,
         tags,
+        is_public,
+        stats_viewable,
+        have_comment,
         created_at,
         updated_at
     )
@@ -86,6 +97,9 @@ WHEN NOT MATCHED THEN
         source.duration,
         source.has_caption,
         source.tags,
+        source.is_public,
+        source.stats_viewable,
+        source.have_comment,
         CURRENT_TIMESTAMP(),
         CURRENT_TIMESTAMP()
     );

@@ -68,17 +68,8 @@ CREATE OR REPLACE VIEW `ops.view_active_video` AS (
             ON ch.channel_id = d.channel_id
                 AND d.category_id = 10
                 AND d.published_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY)
-        WHERE c.video_id IS NOT NULL
-            OR ch.channel_id IS NOT NULL
-    ),
-    latest_stats AS (
-        SELECT
-            video_id,
-            comment_count
-        FROM `clean.video_stats`
-        WHERE comment_count IS NOT NULL
-        QUALIFY ROW_NUMBER() OVER (PARTITION BY video_id ORDER BY created_at DESC) = 1
-            AND comment_count > 0
+        WHERE (c.video_id IS NOT NULL OR ch.channel_id IS NOT NULL)
+            AND d.have_comment
     )
     SELECT
         d.video_id,
@@ -86,8 +77,6 @@ CREATE OR REPLACE VIEW `ops.view_active_video` AS (
         d.is_chart,
         d.last_comment_synced_at
     FROM candidate_video d
-    JOIN latest_stats s
-        ON d.video_id = s.video_id
     WHERE d.last_comment_synced_at IS NULL
         OR CURRENT_TIMESTAMP() >= TIMESTAMP_ADD(d.last_comment_synced_at, INTERVAL d.interval_days DAY)
 );
