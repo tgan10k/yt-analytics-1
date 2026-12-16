@@ -11,11 +11,14 @@ from dotenv import load_dotenv
 import google.auth
 # from google.oauth2 import service_account
 
-from etl.utils import setup_logging
-from etl.config import BigqueryConfig, YoutubeConfig
+from etl.utils import setup_logging, get_api_key
+from etl.config import BigqueryConfig, YoutubeConfig, ChartMetricConfig
 from etl.bigquery_client import BigqueryClient
-from etl.youtube_client import YoutubeClient, get_youtube_api_key
+from etl.youtube_client import YoutubeClient
+from etl.chartmetric_client import ChartMetricClient
 from etl.ingest import (
+    ingest_raw_yt_artist_chart,
+    ingest_raw_artist_map,
     ingest_raw_music_chart,
     ingest_raw_channel,
     ingest_raw_upload,
@@ -23,6 +26,8 @@ from etl.ingest import (
     ingest_raw_video
 )
 from etl.transform import (
+    transform_artist_chart,
+    transform_artist_map,
     transform_music_chart,
     sync_tracking_channel,
     mark_topic_channel,
@@ -32,6 +37,7 @@ from etl.transform import (
     transform_comment
 )
 from etl.lookup import (
+    get_unmaped_artist_ids,
     get_active_channel_ids,
     get_upload_ids, 
     get_video_ids, 
@@ -85,9 +91,16 @@ class ETL:
         # Setup Youtube Client
         yt_cfg = YoutubeConfig(
             run_id = self.run_id,
-            api_key = get_youtube_api_key(self.project_id)
+            api_key = get_api_key(self.project_id, "yt")
         )
         self.yt_client = YoutubeClient(yt_cfg)
+
+        # Setup Chart Metric Client
+        cm_cfg = ChartMetricConfig(
+            run_id = self.run_id,
+            refresh_token = get_api_key(self.project_id, "cm")
+        )
+        self.cm_client = ChartMetricClient(cm_cfg)
 
         # Config logging
         setup_logging(self.args.workflow, self.run_id)
@@ -120,11 +133,18 @@ class ETL:
 
 
     def weekly_run(self):
-        """Run the daily YouTube Analytics ingestion and transformation workflow.
+        """Run the weekly YouTube Analytics ingestion and transformation workflow.
         
-        Discover videos and channels from Youtube Music Chart, 
-        sync active channels from core channels and in-chart channels, and run daily job.
+        Discover tracking channels from Core table, Youtube Music Chart and Youtube Artist Chart, 
+        and run daily job.
         """
+        logger.info("Process Artist Chart ...")
+        ingest_raw_yt_artist_chart(self.cm_client, self.bq_client)
+        transform_artist_chart(self.bq_client, self.sql_dir)
+        unmmapped_artist_ids = get_unmaped_artist_ids(self.bq_client, self.sql_dir)
+        if unmmapped_artist_ids:
+            ingest_raw_artist_map(self.cm_client, self.bq_client, unmmapped_artist_ids)
+            transform_artist_map(self.bq_client, self.sql_dir)
 
         logger.info("Process Music Chart ...")
         ingest_raw_music_chart(self.yt_client, self.bq_client, self.chart_id)

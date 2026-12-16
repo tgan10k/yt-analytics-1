@@ -16,8 +16,8 @@ USING (
                 ORDER BY tag
             ) AS tags,
             JSON_VALUE(video, '$.status.privacyStatus') = 'public' AS is_public,
-            JSON_VALUE(video, '$.status.publicStatsViewable') AS stats_viewable,
-            JSON_VALUE(video, '$.statistics.commentCount') > 0 AS have_comment,
+            SAFE_CAST(JSON_VALUE(video, '$.status.publicStatsViewable') AS BOOLEAN) AS stats_viewable,
+            SAFE_CAST(JSON_VALUE(video, '$.statistics.commentCount') AS INTEGER) > 0 AS have_comment,
             raw.extracted_at
         FROM `raw.raw_video` AS raw
         CROSS JOIN UNNEST(JSON_QUERY_ARRAY(raw.payload, '$.items')) AS video

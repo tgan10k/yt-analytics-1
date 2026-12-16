@@ -3,14 +3,18 @@ USING (
     SELECT DISTINCT channel_id
     FROM `clean.music_chart`
     WHERE channel_id IS NOT NULL 
+        AND period_end_date = (
+            SELECT MAX(period_end_date) 
+            FROM `clean.music_chart`
+        )
 ) AS source
 ON target.channel_id = source.channel_id
 
 # Existing channel enters/re-enters chart
-WHEN MATCHED AND NOT is_chart THEN
+WHEN MATCHED AND NOT is_music_chart THEN
     UPDATE SET
         run_id = @run_id,
-        is_chart = TRUE,
+        is_music_chart = TRUE,
         chart_expired_at = NULL,
         updated_at = CURRENT_TIMESTAMP()
 
@@ -24,7 +28,8 @@ WHEN NOT MATCHED BY TARGET THEN
         updated_at,
         chart_expired_at,
         is_core,
-        is_chart,
+        is_artist_chart,
+        is_music_chart,
         is_topic,
         needs_initial_sync
     )
@@ -36,6 +41,7 @@ WHEN NOT MATCHED BY TARGET THEN
         CURRENT_TIMESTAMP(),
         NULL,
         FALSE,
+        FALSE,
         TRUE,
         NULL,
         TRUE
@@ -43,10 +49,10 @@ WHEN NOT MATCHED BY TARGET THEN
 
 # Existing channel leaves chart
 WHEN NOT MATCHED BY SOURCE
-    AND target.is_chart 
+    AND target.is_music_chart 
 THEN
     UPDATE SET
         run_id = @run_id,
-        is_chart = FALSE,
+        is_music_chart = FALSE,
         chart_expired_at = DATE_ADD(CURRENT_DATE(), INTERVAL 30 DAY),
         updated_at = CURRENT_TIMESTAMP();

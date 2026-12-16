@@ -6,6 +6,30 @@ from etl.bigquery_client import BigqueryClient
 logger = logging.getLogger(__name__)
 
 
+def transform_artist_chart(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
+    """Transform raw artist chart data into a clean weekly chart snapshot.
+
+    Args:
+        bq_client: BigQuery client used to run the transformation.
+        sql_dir: Directory containing the transformation SQL file.
+    """
+
+    bq_client.query_from_file(sql_dir/"transform_artist_chart.sql")
+    logger.info("Successfully Transformation artist chart !!!")
+
+
+def transform_artist_map(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
+    """Transform raw artist map data.
+
+    Args:
+        bq_client: BigQuery client used to run the transformation.
+        sql_dir: Directory containing the transformation SQL file.
+    """
+
+    bq_client.query_from_file(sql_dir/"transform_artist_map.sql")
+    logger.info("Successfully Transformation artist map !!!")
+
+
 def transform_music_chart(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
     """Transform raw music chart data into a clean weekly chart snapshot.
 
@@ -19,7 +43,7 @@ def transform_music_chart(bq_client: BigqueryClient, sql_dir: PosixPath) -> None
 
 
 def sync_tracking_channel(bq_client: BigqueryClient, sql_dir: PosixPath) -> None:
-    """Update channel tracking status using the core list and latest music chart.
+    """Update channel tracking status using the core list, latest artist chart and latest music chart.
 
     Args:
         bq_client: BigQuery client used to run the tracking update.
@@ -27,6 +51,7 @@ def sync_tracking_channel(bq_client: BigqueryClient, sql_dir: PosixPath) -> None
     """
 
     bq_client.query_from_file(sql_dir/"sync_tracking_core.sql")
+    bq_client.query_from_file(sql_dir/"sync_tracking_artist_chart.sql")
     bq_client.query_from_file(sql_dir/"sync_tracking_chart.sql")
     logger.info("Successfully Sync tracking channels !!!")
 

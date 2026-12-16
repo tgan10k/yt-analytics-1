@@ -17,3 +17,9 @@ class YoutubeConfig:
     retries: int = 3
     api_service_name: str = "youtube"
     api_version: str = "v3"
+
+@dataclass
+class ChartMetricConfig:
+    run_id: str
+    refresh_token: str
+    retries: int = 3

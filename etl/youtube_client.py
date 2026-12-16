@@ -3,7 +3,6 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
-from google.cloud import secretmanager
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
@@ -27,25 +26,6 @@ SKIP_REASONS = {
         "playlistItemsNotAccessible",
     },
 }
-
-
-def get_youtube_api_key(project_id: str) -> str:
-    """Load the YouTube Data API key from Secret Manager.
-
-    Args:
-        project_id: ID of the Google Cloud project containing the secret.
-
-    Returns:
-        The API key from the latest version of the ``youtube-api-key`` secret.
-    """
-    
-    with secretmanager.SecretManagerServiceClient() as client:
-        response = client.access_secret_version(
-            request = {
-                "name": f"projects/{project_id}/secrets/yt-api-key/versions/latest"
-            }
-        )
-    return response.payload.data
 
 
 class YouTubeFatalError(Exception):
@@ -278,7 +258,7 @@ class YoutubeClient:
         video_ids: str,
         *,
         skip_reasons: set[str] | None = None,
-        part: str = "snippet,contentDetails,statistics",
+        part: str = "snippet,contentDetails,statistics,status",
         max_results: int = 50
     ) -> Mapping[str, Any]:
         """Fetch data for a batch of YouTube videos.

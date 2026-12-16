@@ -13,10 +13,64 @@ from google.cloud.bigquery.table import Row
 from etl.utils import get_raw_table_name
 from etl.ingest_buffer import IngestionBuffer, BigQueryLoader
 from etl.youtube_client import YoutubeClient, SKIP_REASONS
+from etl.chartmetric_client import ChartMetricClient
 from etl.bigquery_client import BigqueryClient
 
 
 logger = logging.getLogger(__name__)
+
+
+def ingest_raw_yt_artist_chart(
+    cm_client: ChartMetricClient,
+    bq_client: BigqueryClient
+) -> None:
+    """Fetch a YouTube top artist chart and load it into BigQuery.
+
+    Args:
+        cm_client: Chart Metric client used to fetch the top artist chart.
+        bq_client: BigQuery client used to load the raw rows.
+    """
+
+    buffer = IngestionBuffer(
+        BigQueryLoader(
+            bq_client,
+            get_raw_table_name("artist_chart")
+        ),
+        max_rows = 100,
+        max_bytes = 8* 1024 * 1024
+    )
+    row = cm_client.fetch_yt_artist_chart()
+    row["ingested_at"] = datetime.now(timezone.utc).isoformat()
+    buffer.add(row)
+    buffer.flush()
+
+
+def ingest_raw_artist_map(
+    cm_client: ChartMetricClient,
+    bq_client: BigqueryClient,
+    artist_ids : Sequence,
+) -> None:
+    """Fetch a Artist ID Map and load it into BigQuery.
+
+    Args:
+        cm_client: Chart Metric client used to fetch the top artist chart.
+        bq_client: BigQuery client used to load the raw rows.
+        artist_ids: Chart Metric Artist IDs.
+    """
+
+    buffer = IngestionBuffer(
+        BigQueryLoader(
+            bq_client,
+            get_raw_table_name("artist_map")
+        ),
+        max_rows = 100,
+        max_bytes = 8* 1024 * 1024
+    )
+    for artist_id in artist_ids:
+        row = cm_client.fetch_artist_map(artist_id)
+        row["ingested_at"] = datetime.now(timezone.utc).isoformat()
+        buffer.add(row)
+    buffer.flush()
 
 
 def ingest_raw_music_chart(

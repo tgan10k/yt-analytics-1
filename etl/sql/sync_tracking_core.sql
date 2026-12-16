@@ -7,7 +7,7 @@ USING (
 ON target.channel_id = source.channel_id
 
 # Existing channel enters/re-enters core
-WHEN MATCHED AND NOT is_chart THEN
+WHEN MATCHED AND NOT is_core THEN
     UPDATE SET
         run_id = @run_id,
         is_core = TRUE,
@@ -23,7 +23,8 @@ WHEN NOT MATCHED BY TARGET THEN
         updated_at,
         chart_expired_at,
         is_core,
-        is_chart,
+        is_artist_chart,
+        is_music_chart,
         is_topic,
         needs_initial_sync
     )
@@ -35,6 +36,7 @@ WHEN NOT MATCHED BY TARGET THEN
         CURRENT_TIMESTAMP(),
         NULL,
         TRUE,
+        FALSE,
         FALSE,
         NULL,
         TRUE

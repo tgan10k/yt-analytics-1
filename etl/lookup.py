@@ -10,6 +10,26 @@ from etl.bigquery_client import BigqueryClient
 logger = logging.getLogger(__name__)
 
 
+def get_unmaped_artist_ids(
+    bq_client: BigqueryClient,
+    sql_dir: PosixPath
+) -> Sequence[str]:
+    """Look up Unmapped Artists in BigQuery.
+
+    Args:
+        bq_client: BigQuery client used to run the lookup.
+        sql_dir: Directory containing the lookup SQL file.
+
+    Returns:
+        The IDs of Unmapped Artists.
+    """
+
+    return [
+        row.chart_metric_id
+        for row in bq_client.query_from_file(sql_dir/"get_cm_artist_ids.sql")
+    ]
+
+
 def get_active_channel_ids(
     bq_client: BigqueryClient,
     sql_dir: PosixPath

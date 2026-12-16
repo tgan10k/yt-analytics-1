@@ -1,7 +1,26 @@
+CREATE TABLE IF NOT EXISTS `clean.artist_chart` (
+    run_id STRING NOT NULL,
+    source STRING,
+    period_end_date DATE,
+    extracted_at TIMESTAMP,
+    created_at TIMESTAMP,
+
+    rank INTEGER, 
+    artist_name STRING,
+    chart_metric_id INTEGER,
+    pre_rank INTEGER,
+    peak_rank INTEGER,
+    peak_date DATE,
+    view_count INTEGER,
+    country STRING
+)
+PARTITION BY period_end_date;
+
 CREATE TABLE IF NOT EXISTS `clean.music_chart` (
     run_id STRING NOT NULL,
     source STRING,
-    chart_published_at TIMESTAMP,
+    chart_published_date DATE,
+    period_end_date DATE,
     extracted_at TIMESTAMP,
     created_at TIMESTAMP,
 
@@ -11,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `clean.music_chart` (
     channel_id STRING,
     published_at TIMESTAMP
 )
-PARTITION BY DATE(chart_published_at);
+PARTITION BY period_end_date;
 
 CREATE TABLE IF NOT EXISTS `clean.channel_stats` (
     channel_sk INT64 GENERATED ALWAYS AS IDENTITY(START WITH 1 INCREMENT BY 1) PRIMARY KEY NOT ENFORCED,
@@ -35,9 +54,6 @@ CREATE TABLE IF NOT EXISTS `clean.dim_channel` (
     custom_url STRING,
     country STRING,
     is_topic BOOLEAN,
-    is_public BOOLEAN,
-    stats_viewable BOOLEAN,
-    have_comment BOOLEAN,
     upload_id STRING,
     upload_long_id STRING,
     upload_short_id STRING,
@@ -58,6 +74,9 @@ CREATE TABLE IF NOT EXISTS `clean.dim_video` (
     duration INTERVAL,
     has_caption BOOLEAN,
     tags ARRAY<STRING>,
+    is_public BOOLEAN,
+    stats_viewable BOOLEAN,
+    have_comment BOOLEAN,
 
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP,

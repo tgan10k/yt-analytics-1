@@ -4,7 +4,7 @@ USING (
         SELECT
             raw.run_id,
             raw.source,
-            SAFE_CAST(JSON_VALUE(video, '$.snippet.publishedAt') AS TIMESTAMP) AS chart_published_at,
+            DATE(SAFE_CAST(JSON_VALUE(video, '$.snippet.publishedAt') AS TIMESTAMP)) AS chart_published_date,
             raw.extracted_at AS extracted_at,
 
             SAFE_CAST(JSON_VALUE(video, '$.snippet.position') AS INTEGER) + 1 AS rank,
@@ -19,7 +19,7 @@ USING (
     SELECT
         run_id,
         source,
-        chart_published_at,
+        chart_published_date,
         extracted_at,
 
         rank, 
@@ -30,14 +30,15 @@ USING (
     FROM parsed
     WHERE video_id IS NOT NULL
 ) AS source
-ON target.chart_published_at = source.chart_published_at
+ON target.chart_published_date = source.chart_published_date
     
 WHEN NOT MATCHED 
 THEN
     INSERT (
         run_id,
         source,
-        chart_published_at,
+        chart_published_date,
+        period_end_date,
         extracted_at,
         created_at,
 
@@ -50,7 +51,8 @@ THEN
     VALUES (
         source.run_id,
         source.source,
-        source.chart_published_at,
+        source.chart_published_date,
+        DATE_SUB(source.chart_published_date, INTERVAL 4 DAY),
         source.extracted_at,
         CURRENT_TIMESTAMP(),
 
