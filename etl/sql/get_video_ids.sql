@@ -8,4 +8,11 @@ WHERE EXISTS (
     AND (
         published_at IS NULL
         OR published_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 365 DAY)
-    );
+    )
+UNION DISTINCT
+SELECT video_id
+FROM `clean.music_chart`
+WHERE period_end_date = (
+    SELECT MAX(period_end_date)
+    FROM `clean.music_chart`
+);
