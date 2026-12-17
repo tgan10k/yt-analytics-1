@@ -98,6 +98,7 @@ class YoutubeClient:
         self,
         request,
         *,
+        key: str,
         skip_reasons: set[str] | None = None,
         num_retries: int = 3,
     ) -> dict | None:
@@ -112,7 +113,7 @@ class YoutubeClient:
                 raise YouTubeFatalError(f"YouTube API fatal error: {reasons}") from error
 
             if reasons and reasons <= (skip_reasons or set()):
-                logger.warning(f"Skipping resource: status={error.resp.status}, reasons={reasons}")
+                logger.warning(f"Skipping resource: status={error.resp.status}, reasons={reasons}, key={key}")
                 return None
 
             raise
@@ -149,7 +150,9 @@ class YoutubeClient:
                 pageToken=page_token,
                 playlistId=playlist_id
             )
-            response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
+            response = self._execute(request, key = playlist_id, skip_reasons = skip_reasons, num_retries = self.retries)
+            if response is None:
+                return None
             page_token = response["nextPageToken"] if "nextPageToken" in response else None
             cnt += len(response["items"])
 
@@ -202,7 +205,9 @@ class YoutubeClient:
                 pageToken=page_token,
                 videoId=video_id
             )
-            response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
+            response = self._execute(request, key = video_id, skip_reasons = skip_reasons, num_retries = self.retries)
+            if response is None:
+                return None
             page_token = response["nextPageToken"] if "nextPageToken" in response else None
             total_cnt -= cnt
 
@@ -241,7 +246,9 @@ class YoutubeClient:
             maxResults=max_results,
             id=channel_ids
         )
-        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
+        response = self._execute(request, key = channel_ids, skip_reasons = skip_reasons, num_retries = self.retries)
+        if response is None:
+            return None
         cnt = len(response["items"])
         logger.info(f"Fetch channels: run_id={self.run_id} - time={extracted_time} - {cnt} records")
 
@@ -279,8 +286,9 @@ class YoutubeClient:
             maxResults=max_results,
             id=video_ids
         )
-        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
-
+        response = self._execute(request, key = video_ids, skip_reasons = skip_reasons, num_retries = self.retries)
+        if response is None:
+            return None
         cnt = len(response["items"])
         logger.info(f"Fetch videos: run_id={self.run_id} - time={extracted_time} - {cnt} records")
 
@@ -294,7 +302,7 @@ class YoutubeClient:
 
     def fetch_comment(
         self, 
-        video_ids: str,
+        comment_ids: str,
         *,
         skip_reasons: set[str] | None = None,
         part: str = "id,snippet",
@@ -316,10 +324,11 @@ class YoutubeClient:
         request = self.client.videos().list(
             part=part,
             maxResults=max_results,
-            id=video_ids
+            id=comment_ids
         )
-        response = self._execute(request, skip_reasons = skip_reasons, num_retries = self.retries)
-
+        response = self._execute(request, key = comment_ids, skip_reasons = skip_reasons, num_retries = self.retries)
+        if response is None:
+            return None
         cnt = len(response["items"])
         logger.info(f"Fetch child comments: run_id={self.run_id} - time={extracted_time} - {cnt} records")
 

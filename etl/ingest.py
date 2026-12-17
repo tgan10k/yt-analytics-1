@@ -40,6 +40,9 @@ def ingest_raw_yt_artist_chart(
         max_bytes = 8* 1024 * 1024
     )
     row = cm_client.fetch_yt_artist_chart()
+    if row is None:
+        logger.error("Failed to fetch artist chart")
+        raise
     row["ingested_at"] = datetime.now(timezone.utc).isoformat()
     buffer.add(row)
     buffer.flush()
@@ -68,6 +71,8 @@ def ingest_raw_artist_map(
     )
     for artist_id in artist_ids:
         row = cm_client.fetch_artist_map(artist_id)
+        if row is None:
+            continue
         row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
     buffer.flush()
@@ -96,6 +101,9 @@ def ingest_raw_music_chart(
     )
     response = yt_client.fetch_playlist_video(music_chart_id, needs_initial_sync = True)
     for row in response:
+        if row is None:
+            logger.error("Failed to fetch music chart")
+            raise
         row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
     buffer.flush()
@@ -133,6 +141,8 @@ def ingest_raw_upload(
         )
     
         for row in response:
+            if row is None:
+                continue
             row["ingested_at"] = datetime.now(timezone.utc).isoformat()
             buffer.add(row)
 
@@ -173,6 +183,8 @@ def ingest_raw_thread(
         )
 
         for row in response:
+            if row is None:
+                continue
             row["ingested_at"] = datetime.now(timezone.utc).isoformat()
             buffer.add(row)
 
@@ -185,6 +197,8 @@ def ingest_raw_thread(
             )
             
             for row in relv_response:
+                if row is None:
+                    continue
                 row["ingested_at"] = datetime.now(timezone.utc).isoformat()
                 buffer.add(row)
 
@@ -223,6 +237,8 @@ def ingest_raw_channel(
             ",".join(active_channel_ids[i: min(cnt, i + max_results)]),
             max_results = max_results
         )
+        if row is None:
+            continue
         row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
 
@@ -259,6 +275,8 @@ def ingest_raw_video(
             ",".join(video_ids[i: min(cnt, i + max_results)]),
             max_results = max_results
         )
+        if row is None:
+            continue
         row["ingested_at"] = datetime.now(timezone.utc).isoformat()
         buffer.add(row)
 
