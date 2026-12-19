@@ -11,6 +11,7 @@ USING (
         FROM `raw.raw_comment` AS raw
         CROSS JOIN UNNEST(JSON_QUERY_ARRAY(raw.payload, '$.items')) AS thread
         WHERE raw.run_id = @run_id
+        QUALIFY ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY raw.extracted_at DESC) = 1
     ),
     parsed_top_comment AS (
         SELECT
